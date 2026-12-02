@@ -17,93 +17,93 @@ export default function Page() {
           items: [
             {
               title: "UGC PROFORMA",
-              uriLink: "/ugc/UGC Proforma (MIU).pdf",
+              // uriLink: "/ugc/UGC Proforma (MIU).pdf",
             },
             {
               title: "Registered Trust Deed",
-              uriLink: "/ugc/Registered Trust Deed.pdf",
+              // uriLink: "/ugc/Registered Trust Deed.pdf",
             },
 
             {
               title: "Appendix I",
-              uriLink: "/ugc/Appendix I.pdf",
+              // uriLink: "/ugc/Appendix I.pdf",
             },
             {
               title: "Appendix II",
-              uriLink: "/ugc/Appendix II.pdf",
+              // uriLink: "/ugc/Appendix II.pdf",
             },
             {
               title: "Appendix III",
-              uriLink: "/ugc/Appendix III.pdf",
+              // uriLink: "/ugc/Appendix III.pdf",
             },
             {
               title: "Appendix IV",
-              uriLink: "/ugc/Appendix IV.pdf",
+              // uriLink: "/ugc/Appendix IV.pdf",
             },
             {
               title: "Annexure A",
-              uriLink: "/ugc/Annexure A.pdf",
+              // uriLink: "/ugc/Annexure A.pdf",
             },
 
             {
               title: "Appendix V",
-              uriLink: "/ugc/Appendix V.pdf",
+              // uriLink: "/ugc/Appendix V.pdf",
             },
             {
               title: "Appendix VI",
-              uriLink: "/ugc/Appendix VI.pdf",
+              // uriLink: "/ugc/Appendix VI.pdf",
             },
             {
               title: "Appendix VII",
-              uriLink: "/ugc/Appendix VII.pdf",
+              // uriLink: "/ugc/Appendix VII.pdf",
             },
             {
               title: "Appendix VIII",
-              uriLink: "/ugc/Appendix VIII.pdf",
+              // uriLink: "/ugc/Appendix VIII.pdf",
             },
             {
               title: "Appendix IX",
-              uriLink: "/ugc/Appendix IX.pdf",
+              // uriLink: "/ugc/Appendix IX.pdf",
             },
             {
               title: "Appendix X",
-              uriLink: "/ugc/Appendix X.pdf",
+              // uriLink: "/ugc/Appendix X.pdf",
             },
             {
               title: "Appendix XI",
-              uriLink: "/ugc/Appendix XI.pdf",
+              // uriLink: "/ugc/Appendix XI.pdf",
             },
             {
               title: "Appendix XII",
-              uriLink: "/ugc/Appendix XII.pdf",
+              // uriLink: "/ugc/Appendix XII.pdf",
             },
             {
               title: "Appendix XIII",
-              uriLink: "/ugc/Appendix XIII.pdf",
+              // uriLink: "/ugc/Appendix XIII.pdf",
             },
             {
               title: "Appendix XIV",
-              uriLink: "/ugc/Appendix XIV.pdf",
+              // uriLink: "/ugc/Appendix XIV.pdf",
             },
             {
               title: "Appendix XV",
-              uriLink: "/ugc/Appendix XV.pdf",
+              // uriLink: "/ugc/Appendix XV.pdf",
             },
             {
               title: "Appendix XVI",
-              uriLink: "/ugc/Appendix XVI.pdf",
+              // uriLink: "/ugc/Appendix XVI.pdf",
             },
             {
               title: "Annexure B",
-              uriLink: "/ugc/Annexure B.pdf",
+              // uriLink: "/ugc/Annexure B.pdf",
             },
             {
               title: "Appendix XVII",
-              uriLink: "/ugc/Appendix XVII.pdf",
+              // uriLink: "/ugc/Appendix XVII.pdf",
             },
             {
               title: "Appendix XVIII",
-              uriLink: "/ugc/Appendix XVIII.pdf",
+              // uriLink: "/ugc/Appendix XVIII.pdf",
             },
           ],
         },

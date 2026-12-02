@@ -9,17 +9,24 @@ const nextConfig = {
       { protocol: "https", hostname: "**.googleapis.com" },
       { protocol: "https", hostname: "upload.wikimedia.org" },
     ],
-
-    // Cache optimized images for 30 days
     minimumCacheTTL: 2592000,
-
-    // Use WebP to reduce format variants
     formats: ["image/webp"],
-
-    // Limit unnecessary responsive image variants
     deviceSizes: [640, 750, 828, 1080, 1200],
-
     imageSizes: [32, 48, 64, 96, 128, 256],
+  },
+
+  async headers() {
+    return [
+      {
+        source: "/:all*(svg|jpg|jpeg|png|webp|gif|ico|woff2)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+    ];
   },
 };
 
