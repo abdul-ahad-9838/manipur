@@ -168,6 +168,13 @@ const page = () => {
                                             +971 56 538 9810
                                         </a>
                                     </div>
+                                    {/* address */}
+                                    <div className="detailItem">
+                                        <strong>Address:</strong>
+                                        <address className="addressText">
+                                            Sharjah Publishing City Free Zone, Sheikh Mohammed Bin Zayed Road, Sharjah, UAE
+                                        </address>
+                                    </div>
                                 </div>
 
                                 <div className="partnerScopeBanner">
