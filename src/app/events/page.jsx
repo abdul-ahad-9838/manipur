@@ -71,7 +71,7 @@ export default async function EventsGalleryPage() {
                     <span className="section-badge">MIU EVENTS</span>
 
                     <h1 className="event-gallery-hero-title">
-                        Events Gallery
+                        Events
                     </h1>
 
                     <p className="event-gallery-hero-sub">
