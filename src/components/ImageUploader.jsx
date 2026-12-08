@@ -1,138 +1,201 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef } from "react";
 
+const MAX_SIZE = 5 * 1024 * 1024;
+
+const isPdfFile = (url, mime) =>
+  mime === "application/pdf" ||
+  url?.toLowerCase?.().includes(".pdf") ||
+  url?.includes("application/pdf");
+
+async function uploadFile(file, requireAuth = true) {
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("requireAuth", String(requireAuth));
+
+  const headers = {};
+
+  if (requireAuth) {
+    try {
+      const userInfo = JSON.parse(sessionStorage.getItem("userInfo") || "null");
+      if (userInfo?.token) {
+        headers.Authorization = `Bearer ${userInfo.token}`;
+      }
+    } catch { }
+  }
+
+  const res = await fetch("/api/upload", {
+    method: "POST",
+    body: fd,
+    headers,
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) throw new Error(data.message || "Upload failed");
+
+  return { url: data.url, mimeType: data.mimeType || file.type };
+}
+
+function Preview({ src, mime, height, onRemove }) {
+  return (
+    <div style={{ position: "relative", display: "inline-block" }}>
+      {isPdfFile(src, mime) ? (
+        <iframe
+          src={src}
+          title="PDF Preview"
+          style={{
+            width: "100%",
+            height,
+            border: "1px solid #eee",
+            borderRadius: 8,
+          }}
+        />
+      ) : (
+        <img
+          src={src}
+          alt="preview"
+          style={{
+            height,
+            maxWidth: "100%",
+            borderRadius: 8,
+            border: "1px solid #eee",
+            objectFit: "cover",
+          }}
+        />
+      )}
+
+      <button
+        type="button"
+        onClick={onRemove}
+        style={{
+          position: "absolute",
+          top: 4,
+          right: 4,
+          background: "rgba(200,0,0,0.85)",
+          color: "white",
+          border: "none",
+          borderRadius: "50%",
+          width: 22,
+          height: 22,
+          cursor: "pointer",
+          fontSize: 12,
+          fontWeight: "bold",
+        }}
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Single mode (default):
+ *   value = string, onChange(url, mimeType)
+ *
+ * Multiple mode (multiple={true}):
+ *   value = string[], onChange(urlsArray)
+ */
 export default function ImageUploader({
   value,
   onChange,
   placeholder = "https://...",
   label = "File",
   height = 120,
-
-  // NEW: parent can pass this in if it stores mimeType in its own form state
   mimeType: mimeTypeProp,
-
-  // ✅ supports old + new usage
-  // OLD: "image" | "pdf" | "file"
-  // NEW: ["image", "pdf"]
-  type = "image",
+  type = "image", // "image" | "pdf" | "file" | ["image", "pdf"]
+  multiple = false,
+  maxFiles = 10,
+  requireAuth = true,
 }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
-  const [mimeType, setMimeType] = useState(mimeTypeProp || "");
+  const [localMime, setLocalMime] = useState("");
   const fileRef = useRef();
 
-  // keep in sync if parent controls it (e.g. when editing an existing notice)
-  useEffect(() => {
-    setMimeType(mimeTypeProp || "");
-  }, [mimeTypeProp]);
-
-  // ✅ normalize type into array (safe for old code)
-  const allowedTypes = Array.isArray(type) ? type : [type];
-
-  const isImageAllowed =
-    allowedTypes.includes("image") || allowedTypes.includes("file");
-
-  const isPdfAllowed =
-    allowedTypes.includes("pdf") || allowedTypes.includes("file");
-
-  // ✅ dynamic accept
-  const accept = [
-    allowedTypes.includes("image") ? "image/*" : null,
-    allowedTypes.includes("pdf") ? "application/pdf" : null,
-  ]
+  const types = [].concat(type);
+  const allowImage = types.includes("image") || types.includes("file");
+  const allowPdf = types.includes("pdf") || types.includes("file");
+  const accept = [allowImage && "image/*", allowPdf && "application/pdf"]
     .filter(Boolean)
     .join(",");
 
-  const inputStyle = {
-    flex: 1,
-    padding: "10px 14px",
-    borderRadius: "8px",
-    border: "1px solid #ddd",
-    fontSize: "0.93rem",
-    outline: "none",
+  const urls = multiple ? (Array.isArray(value) ? value : []) : [];
+  const mime = mimeTypeProp || localMime;
+
+  const validate = (file) => {
+    const isImage = file.type.startsWith("image/");
+    const isPdf = file.type === "application/pdf";
+
+    if (!isImage && !isPdf) return "Only image or PDF files are allowed.";
+    if (isImage && !allowImage) return "Image uploads are not allowed here.";
+    if (isPdf && !allowPdf) return "PDF uploads are not allowed here.";
+    if (file.size > MAX_SIZE) return "File must be under 5MB.";
+    return null;
   };
 
-  const handleFile = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleFiles = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (!files.length) return;
 
-    const isImage = file.type.startsWith("image/");
-    const isPDF = file.type === "application/pdf";
+    const selected = multiple ? files : files.slice(0, 1);
 
-    // ✅ validation
-    if (isImage && !isImageAllowed) {
-      setError("Image uploads are not allowed here.");
-      return;
-    }
-
-    if (isPDF && !isPdfAllowed) {
-      setError("PDF uploads are not allowed here.");
-      return;
-    }
-
-    if (!isImage && !isPDF) {
-      setError("Only image or PDF files are allowed.");
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setError("File must be under 5MB.");
+    if (multiple && urls.length + selected.length > maxFiles) {
+      setError(`You can upload a maximum of ${maxFiles} files.`);
       return;
     }
 
     setUploading(true);
     setError("");
 
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
+    const results = await Promise.allSettled(
+      selected.map(async (file) => {
+        const err = validate(file);
+        if (err) throw new Error(`${file.name}: ${err}`);
+        return uploadFile(file, requireAuth);
+      }),
+    );
 
-      const headers = {};
-      const userInfo = JSON.parse(sessionStorage.getItem("userInfo") || "null");
+    const uploaded = results
+      .filter((r) => r.status === "fulfilled")
+      .map((r) => r.value);
 
-      if (userInfo?.token) {
-        headers["Authorization"] = `Bearer ${userInfo.token}`;
+    const errors = results
+      .filter((r) => r.status === "rejected")
+      .map((r) => r.reason?.message || "Upload failed");
+
+    if (errors.length) setError(errors.join(" | "));
+
+    if (uploaded.length) {
+      if (multiple) {
+        onChange([...urls, ...uploaded.map((u) => u.url)]);
+      } else {
+        setLocalMime(uploaded[0].mimeType);
+        onChange(uploaded[0].url, uploaded[0].mimeType);
       }
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: fd,
-        headers,
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Upload failed");
-
-      setMimeType(data.mimeType || file.type); // ✅ track it locally
-      onChange(data.url, data.mimeType || file.type); // ✅ pass it up to parent
-    } catch (err) {
-      setError(err.message || "Upload failed");
     }
 
     setUploading(false);
-    if (fileRef.current) fileRef.current.value = "";
   };
 
   const handleUrlChange = (e) => {
-    // if user pastes a URL manually we lose mime info — reset it
-    setMimeType("");
+    setLocalMime("");
     onChange(e.target.value, "");
   };
 
   const handleRemove = () => {
-    setMimeType("");
+    setLocalMime("");
     onChange("", "");
   };
 
-  // ✅ detect PDF — prefer mimeType, fall back to extension/url sniffing
-  const isPDF =
-    mimeType === "application/pdf" ||
-    value?.toLowerCase?.().includes(".pdf") ||
-    value?.includes("application/pdf");
+  const handleRemoveAt = (index) => {
+    onChange(urls.filter((_, i) => i !== index));
+  };
 
   return (
-    <div style={{ marginBottom: "6px" }}>
+    <div style={{ marginBottom: 6 }}>
       {label && (
         <label
           style={{
@@ -146,14 +209,23 @@ export default function ImageUploader({
         </label>
       )}
 
-      <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-        <input
-          type="text"
-          value={value || ""}
-          onChange={handleUrlChange}
-          placeholder={placeholder}
-          style={inputStyle}
-        />
+      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        {!multiple && (
+          <input
+            type="text"
+            value={value || ""}
+            onChange={handleUrlChange}
+            placeholder={placeholder}
+            style={{
+              flex: 1,
+              padding: "10px 14px",
+              borderRadius: 8,
+              border: "1px solid #ddd",
+              fontSize: "0.93rem",
+              outline: "none",
+            }}
+          />
+        )}
 
         <button
           type="button"
@@ -161,7 +233,7 @@ export default function ImageUploader({
           disabled={uploading}
           style={{
             padding: "10px 14px",
-            borderRadius: "8px",
+            borderRadius: 8,
             border: "1.5px dashed #aaa",
             background: uploading ? "#f0f0f0" : "#fff",
             cursor: uploading ? "not-allowed" : "pointer",
@@ -169,15 +241,20 @@ export default function ImageUploader({
             whiteSpace: "nowrap",
           }}
         >
-          {uploading ? "⏳ Uploading..." : "📁 Upload from PC"}
+          {uploading
+            ? "⏳ Uploading..."
+            : multiple
+              ? "📁 Upload Images"
+              : "📁 Upload from PC"}
         </button>
 
         <input
           ref={fileRef}
           type="file"
           accept={accept}
+          multiple={multiple}
           style={{ display: "none" }}
-          onChange={handleFile}
+          onChange={handleFiles}
         />
       </div>
 
@@ -187,64 +264,31 @@ export default function ImageUploader({
         </p>
       )}
 
-      {/* PREVIEW */}
-      {value && (
+      {/* Single preview */}
+      {!multiple && value && (
+        <div style={{ marginTop: 10 }}>
+          <Preview
+            src={value}
+            mime={mime}
+            height={height}
+            onRemove={handleRemove}
+          />
+        </div>
+      )}
+
+      {/* Multiple previews */}
+      {multiple && urls.length > 0 && (
         <div
-          style={{
-            marginTop: 10,
-            position: "relative",
-            display: "inline-block",
-          }}
+          style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 10 }}
         >
-          {/* IMAGE PREVIEW */}
-          {!isPDF && (
-            <img
-              src={value}
-              alt="preview"
-              style={{
-                height: `${height}px`,
-                maxWidth: "100%",
-                borderRadius: 8,
-                border: "1px solid #eee",
-                objectFit: "cover",
-              }}
+          {urls.map((url, i) => (
+            <Preview
+              key={`${url}-${i}`}
+              src={url}
+              height={height}
+              onRemove={() => handleRemoveAt(i)}
             />
-          )}
-
-          {/* PDF PREVIEW */}
-          {isPDF && (
-            <iframe
-              src={value}
-              title="PDF Preview"
-              style={{
-                width: "100%",
-                height: `${height}px`,
-                border: "1px solid #eee",
-                borderRadius: 8,
-              }}
-            />
-          )}
-
-          <button
-            type="button"
-            onClick={handleRemove}
-            style={{
-              position: "absolute",
-              top: 4,
-              right: 4,
-              background: "rgba(200,0,0,0.85)",
-              color: "white",
-              border: "none",
-              borderRadius: "50%",
-              width: 22,
-              height: 22,
-              cursor: "pointer",
-              fontSize: 12,
-              fontWeight: "bold",
-            }}
-          >
-            ×
-          </button>
+          ))}
         </div>
       )}
     </div>

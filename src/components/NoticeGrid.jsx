@@ -1,10 +1,9 @@
-"use client";
+// "use client";
 
-import React, { useState } from "react";
-import AdvisoryPopup from "./AdvisoryPopup";
+// import AdvisoryPopup from "./AdvisoryPopup";
 
 export default function NoticeGrid({ notices }) {
-  const [activeFile, setActiveFile] = useState(null); // { url, type }
+  // const [activeFile, setActiveFile] = useState(null); // { url, type }
 
   const hasAttachment = (notice) => !!notice.attachment;
 
@@ -15,19 +14,19 @@ export default function NoticeGrid({ notices }) {
           <div
             className="notice-board-card"
             key={notice._id || index}
-            // onClick={() =>
-            //   hasAttachment(notice) &&
-            //   setActiveFile({
-            //     url: notice.attachment,
-            //     type: notice.attachmentType,
-            //   })
-            // }
+          // onClick={() =>
+          //   hasAttachment(notice) &&
+          //   setActiveFile({
+          //     url: notice.attachment,
+          //     type: notice.attachmentType,
+          //   })
+          // }
           >
             <span className="notice-board-accent" />
             <div className="notice-board-top">
-              <span className="notice-board-category">{notice.category}</span>
+              <span className="notice-board-category" >{notice.category}</span>
             </div>
-            <h3 className="notice-board-title">{notice.title}</h3>
+            <h3 className="notice-board-title" title={notice.title}>{notice.title}</h3>
             <p className="notice-board-description">{notice.description}</p>
             <div>
               {hasAttachment(notice) && (

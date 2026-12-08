@@ -94,7 +94,7 @@ body {
 }
 .btn-orange:hover {
   background-color: var(--lpu-black);
-  color: var(--lpu-white);
+  color: var(--lpu-white) !important;
 }
 
 .btn-black {
