@@ -36,6 +36,9 @@ const DEFAULT_NOTICES = [
   },
 ];
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 async function getNotices() {
   try {
     await dbConnect();
