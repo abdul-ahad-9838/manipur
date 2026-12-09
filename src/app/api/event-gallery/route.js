@@ -27,7 +27,7 @@ export async function GET(request) {
 
     const items = await EventsGallery.find(filter)
       .populate("event", "title coverImage eventDate isActive")
-      .sort({ createdAt: -1 });
+      .sort({ order: 1, createdAt: 1 });
 
     return NextResponse.json(items);
   } catch (error) {
@@ -70,9 +70,20 @@ export async function POST(request) {
       );
     }
 
+    let nextOrder;
+    if (typeof body.order === "number") {
+      nextOrder = body.order;
+    } else {
+      const last = await EventsGallery.findOne({ event: body.event })
+        .sort({ order: -1 })
+        .select("order");
+      nextOrder = (last?.order ?? -1) + 1;
+    }
+
     const galleryItem = new EventsGallery({
       event: body.event,
       image: body.image.trim(),
+      order: nextOrder,
       isActive: body.isActive !== false,
     });
 

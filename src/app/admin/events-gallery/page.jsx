@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useContext, Activity } from "react";
@@ -67,9 +66,7 @@ async function getEventsList() {
 
 async function getGalleryItems(eventId = "") {
   try {
-    const query = eventId
-      ? `?eventId=${encodeURIComponent(eventId)}`
-      : "";
+    const query = eventId ? `?eventId=${encodeURIComponent(eventId)}` : "";
 
     return await apiFetch(`/api/event-gallery/all${query}`, {
       method: "GET",
@@ -94,6 +91,13 @@ async function updateGalleryItem(id, payload) {
   });
 }
 
+async function moveGalleryItemApi(id, direction) {
+  return apiFetch(`/api/event-gallery/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ direction }),
+  });
+}
+
 async function deleteGalleryItem(id) {
   return apiFetch(`/api/event-gallery/${id}`, {
     method: "DELETE",
@@ -111,6 +115,7 @@ export default function AdminEventsGallery() {
   const [editId, setEditId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [movingId, setMovingId] = useState(null);
   const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
@@ -148,7 +153,8 @@ export default function AdminEventsGallery() {
     e.preventDefault();
 
     if (!form.event) return toast.error("Please select an event.");
-    if (!form.images.length) return toast.error("Please upload at least one image.");
+    if (!form.images.length)
+      return toast.error("Please upload at least one image.");
 
     setSaving(true);
 
@@ -161,15 +167,14 @@ export default function AdminEventsGallery() {
         });
         toast.success("Gallery image updated successfully.");
       } else {
-        await Promise.all(
-          form.images.map((image) =>
-            createGalleryItem({
-              event: form.event,
-              image,
-              isActive: form.isActive,
-            }),
-          ),
-        );
+        // Sequential: form ke order me hi save honge
+        for (const image of form.images) {
+          await createGalleryItem({
+            event: form.event,
+            image,
+            isActive: form.isActive,
+          });
+        }
         toast.success(`${form.images.length} image(s) added successfully.`);
       }
 
@@ -202,6 +207,44 @@ export default function AdminEventsGallery() {
     window.scrollTo({
       top: 0,
       behavior: "smooth",
+    });
+  };
+
+  // List me order badlo (sirf jab event filter select ho)
+  const moveGalleryItem = async (index, direction) => {
+    const target = index + direction;
+    if (target < 0 || target >= galleryItems.length) return;
+
+    const previous = galleryItems;
+    const next = [...galleryItems];
+    [next[index], next[target]] = [next[target], next[index]];
+
+    setGalleryItems(next); // optimistic update
+    setMovingId(previous[index]._id);
+
+    try {
+      await moveGalleryItemApi(
+        previous[index]._id,
+        direction === -1 ? "up" : "down",
+      );
+    } catch (err) {
+      setGalleryItems(previous);
+      toast.error(err.message || "Error updating order.");
+    } finally {
+      setMovingId(null);
+    }
+  };
+
+  // Form me images ka order badlo (add karte waqt)
+  const moveFormImage = (index, direction) => {
+    setForm((prev) => {
+      const target = index + direction;
+      if (target < 0 || target >= prev.images.length) return prev;
+
+      const images = [...prev.images];
+      [images[index], images[target]] = [images[target], images[index]];
+
+      return { ...prev, images };
     });
   };
 
@@ -260,7 +303,6 @@ export default function AdminEventsGallery() {
       className="layout-margin"
     >
       <div className="container">
-
         {/* Header */}
         <div
           style={{
@@ -276,10 +318,7 @@ export default function AdminEventsGallery() {
           </h1>
 
           <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-            <button
-              onClick={handleNewGallery}
-              className="btn btn-orange"
-            >
+            <button onClick={handleNewGallery} className="btn btn-orange">
               {showForm ? "Cancel" : "+ New Gallery Photo"}
             </button>
 
@@ -370,9 +409,7 @@ export default function AdminEventsGallery() {
 
             {/* Event Selection */}
             <div style={{ ...fieldStyle, marginBottom: "20px" }}>
-              <label style={labelStyle}>
-                Select Event *
-              </label>
+              <label style={labelStyle}>Select Event *</label>
 
               <select
                 name="event"
@@ -406,6 +443,69 @@ export default function AdminEventsGallery() {
                 }
               />
             </div>
+
+            {/* Image Order (sirf add mode me, 1 se zyada image par) */}
+            {!editId && form.images.length > 1 && (
+              <div style={{ marginBottom: "20px" }}>
+                <label style={labelStyle}>Image Order</label>
+
+                <div
+                  style={{ display: "flex", flexDirection: "column", gap: 8 }}
+                >
+                  {form.images.map((img, index) => (
+                    <div
+                      key={`${img}-${index}`}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 12,
+                        padding: 8,
+                        border: "1px solid #eee",
+                        borderRadius: 8,
+                      }}
+                    >
+                      <strong style={{ width: 24 }}>{index + 1}</strong>
+
+                      <img
+                        src={img}
+                        alt={`Image ${index + 1}`}
+                        style={{
+                          width: 64,
+                          height: 48,
+                          objectFit: "cover",
+                          borderRadius: 6,
+                        }}
+                      />
+
+                      <div
+                        style={{
+                          marginLeft: "auto",
+                          display: "flex",
+                          gap: 6,
+                        }}
+                      >
+                        <button
+                          type="button"
+                          className="btn btn-black"
+                          disabled={index === 0}
+                          onClick={() => moveFormImage(index, -1)}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-black"
+                          disabled={index === form.images.length - 1}
+                          onClick={() => moveFormImage(index, 1)}
+                        >
+                          ↓
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Active Status */}
             <div
@@ -442,16 +542,8 @@ export default function AdminEventsGallery() {
 
             {/* Buttons */}
             <div style={{ display: "flex", gap: "12px" }}>
-              <button
-                type="submit"
-                disabled={saving}
-                className="btn btn-orange"
-              >
-                {saving
-                  ? "Saving..."
-                  : editId
-                    ? "Update Photo"
-                    : "Save Photo"}
+              <button type="submit" disabled={saving} className="btn btn-orange">
+                {saving ? "Saving..." : editId ? "Update Photo" : "Save Photo"}
               </button>
 
               <button
@@ -467,6 +559,12 @@ export default function AdminEventsGallery() {
 
         {/* Gallery List */}
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {!selectedFilterEvent && galleryItems.length > 0 && (
+            <div style={{ color: "#666", fontSize: "0.85rem" }}>
+              💡 To change the order of the image please select 1 of the events.
+            </div>
+          )}
+
           {galleryItems.length === 0 ? (
             <div
               style={{
@@ -480,7 +578,7 @@ export default function AdminEventsGallery() {
               No gallery items found.
             </div>
           ) : (
-            galleryItems.map((item) => {
+            galleryItems.map((item, index) => {
               const active = item.isActive !== false;
 
               const eventName =
@@ -510,6 +608,12 @@ export default function AdminEventsGallery() {
                       flex: 1,
                     }}
                   >
+                    {selectedFilterEvent && (
+                      <strong style={{ width: 28, fontSize: "1.1rem" }}>
+                        #{index + 1}
+                      </strong>
+                    )}
+
                     {item.image && (
                       <img
                         src={item.image}
@@ -557,7 +661,32 @@ export default function AdminEventsGallery() {
                     </div>
                   </div>
 
-                  <div style={{ display: "flex", gap: 10 }}>
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                    {selectedFilterEvent && (
+                      <>
+                        <button
+                          onClick={() => moveGalleryItem(index, -1)}
+                          className="btn btn-black"
+                          disabled={index === 0 || movingId !== null}
+                          title="Move up"
+                        >
+                          ↑
+                        </button>
+
+                        <button
+                          onClick={() => moveGalleryItem(index, 1)}
+                          className="btn btn-black"
+                          disabled={
+                            index === galleryItems.length - 1 ||
+                            movingId !== null
+                          }
+                          title="Move down"
+                        >
+                          ↓
+                        </button>
+                      </>
+                    )}
+
                     <button
                       onClick={() => handleEdit(item)}
                       className="btn btn-orange"
@@ -570,9 +699,7 @@ export default function AdminEventsGallery() {
                       className="btn btn-black"
                       disabled={deletingId === item._id}
                     >
-                      {deletingId === item._id
-                        ? "Deleting..."
-                        : "Delete"}
+                      {deletingId === item._id ? "Deleting..." : "Delete"}
                     </button>
                   </div>
                 </div>

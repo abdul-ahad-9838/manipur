@@ -11,7 +11,6 @@ export const dynamic = "force-dynamic";
 async function getEventsWithPhotos() {
     try {
         await dbConnect();
-
         const events = await Event.find({ isActive: { $ne: false } })
             .sort({ eventDate: -1, createdAt: -1 })
             .lean();
@@ -22,8 +21,9 @@ async function getEventsWithPhotos() {
             event: { $in: events.map((e) => e._id) },
             isActive: { $ne: false },
         })
-            .sort({ createdAt: 1 })
+            .sort({ order: 1, createdAt: 1 })
             .lean();
+
 
         const photosByEvent = {};
 
