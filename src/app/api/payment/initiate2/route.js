@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-
+// payment goes to MIU
 export async function POST(request) {
   try {
     const body = await request.json();
@@ -43,8 +43,8 @@ export async function POST(request) {
     formdata.append("phone", phone);
     formdata.append("amount", formattedAmount);
     formdata.append("purpose", productinfo);
-    formdata.append("successurl", `${baseUrl}/payonline/success`);
-    formdata.append("failedurl", `${baseUrl}/payonline/failed`);
+    formdata.append("successurl", `${baseUrl}/paynow/success`);
+    formdata.append("failedurl", `${baseUrl}/paynow/failed`);
     formdata.append("transaction_id", txnid);
     const response = await fetch(
       "https://vocational.miu.edu.in/ams/app/easebuzz/website-pay-new",

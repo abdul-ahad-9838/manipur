@@ -73,6 +73,12 @@ const adminCards = [
     title: "Manage Events Gallery",
     description: "Add, edit, and manage event gallery photos and details.",
   },
+  {
+    href: "/admin/convocation",
+    icon: "🎓",
+    title: "Manage Convocation",
+    description: "Edit convocation payment details.",
+  },
 ];
 
 const cardStyle = {

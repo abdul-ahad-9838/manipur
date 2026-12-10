@@ -33,7 +33,7 @@ const Footer = () => {
       <div className="container">
         <div className="footer-top">
           <div className="footer-col col-about">
-            <Link href="/" style={{ textDecoration: "none" }}>
+            <Link href="/" style={{ textDecoration: "none" }} prefetch={false}>
               <Image
                 src="/images/MIU_Logo.webp"
                 alt="Manipur International University"

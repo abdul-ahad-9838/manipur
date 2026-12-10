@@ -1,0 +1,451 @@
+/* ========================================
+   CONVOCATION STEP FORM (PLAIN CSS)
+   ======================================== */
+
+.convocation-form-wrapper {
+  max-width: 920px;
+  margin: -35px auto 60px;
+  background: var(--lpu-white);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+}
+
+/* Stepper */
+.convocation-stepper-header {
+  background: var(--lpu-light-gray);
+  padding: 24px 30px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+}
+
+.convocation-stepper-track {
+  position: absolute;
+  top: 42px;
+  left: 12%;
+  right: 12%;
+  height: 3px;
+  background: #d1d5db;
+  z-index: 1;
+}
+
+.convocation-stepper-progress {
+  height: 100%;
+  background: var(--lpu-orange);
+  transition: width 0.35s ease;
+}
+
+.convocation-step-item {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  width: 25%;
+  text-align: center;
+}
+
+.convocation-step-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--lpu-white);
+  border: 2px solid #cbd5e1;
+  color: #64748b;
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.25s ease;
+}
+
+.convocation-step-item.active .convocation-step-circle {
+  background: var(--lpu-orange);
+  border-color: var(--lpu-orange);
+  color: var(--lpu-black);
+  box-shadow: 0 0 0 4px rgba(232, 185, 25, 0.25);
+}
+
+.convocation-step-item.completed .convocation-step-circle {
+  background: var(--lpu-black);
+  border-color: var(--lpu-black);
+  color: var(--lpu-orange);
+}
+
+.convocation-step-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.convocation-step-item.active .convocation-step-label,
+.convocation-step-item.completed .convocation-step-label {
+  color: var(--lpu-black);
+}
+
+/* Body & Sections */
+.convocation-form-body {
+  padding: 36px 40px;
+}
+
+.convocation-section-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--lpu-black);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.convocation-section-title::before {
+  content: "";
+  width: 5px;
+  height: 22px;
+  background: var(--lpu-orange);
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.convocation-section-subtitle {
+  font-size: 0.88rem;
+  color: #666;
+  margin-bottom: 24px;
+}
+
+/* Grid & Inputs */
+.convocation-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.convocation-full-width {
+  grid-column: 1 / -1;
+}
+
+.convocation-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.convocation-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--lpu-dark-gray);
+}
+
+.convocation-required {
+  color: #dc2626;
+  margin-left: 2px;
+}
+
+.convocation-input,
+.convocation-select,
+.convocation-textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid #d1d5db;
+  border-radius: 6px;
+  font-family: var(--font-body);
+  font-size: 0.94rem;
+  color: var(--lpu-black);
+  background: var(--lpu-white);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.convocation-input:focus,
+.convocation-select:focus,
+.convocation-textarea:focus {
+  outline: none;
+  border-color: var(--lpu-orange);
+  box-shadow: 0 0 0 3px rgba(232, 185, 25, 0.2);
+}
+
+.convocation-input-error {
+  border-color: #dc2626;
+}
+
+.convocation-error-msg {
+  font-size: 0.78rem;
+  color: #dc2626;
+  font-weight: 600;
+}
+
+/* Radio & Checkbox */
+.convocation-radio-group {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.convocation-radio-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1.5px solid #d1d5db;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.92rem;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.convocation-radio-option:has(input:checked) {
+  border-color: var(--lpu-orange);
+  background: rgba(232, 185, 25, 0.12);
+  color: var(--lpu-black);
+}
+
+.convocation-radio-option input,
+.convocation-checkbox-banner input {
+  accent-color: var(--lpu-black);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.convocation-checkbox-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--lpu-light-gray);
+  padding: 12px 16px;
+  border-radius: 6px;
+  border-left: 4px solid var(--lpu-orange);
+  margin: 22px 0;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+/* File Upload */
+.convocation-photo-upload-box {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px;
+  border: 2px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.convocation-photo-preview {
+  width: 96px;
+  height: 112px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background: #eee;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: #777;
+  text-align: center;
+  padding: 6px;
+}
+
+.convocation-photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.convocation-file-dropzone {
+  border: 2px dashed #cbd5e1;
+  border-radius: 8px;
+  padding: 18px;
+  background: #fafafa;
+  transition: border-color 0.2s;
+}
+
+.convocation-file-dropzone:hover {
+  border-color: var(--lpu-orange);
+}
+
+.convocation-file-meta {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: #15803d;
+  font-weight: 600;
+}
+
+/* Instructions & Declaration */
+.convocation-instructions-box {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 4px solid var(--lpu-orange);
+  border-radius: 6px;
+  padding: 18px 20px;
+  margin-top: 24px;
+}
+
+.convocation-instructions-box h4 {
+  font-size: 0.95rem;
+  color: var(--lpu-black);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.convocation-instructions-list {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--lpu-dark-gray);
+}
+
+.convocation-preview-trigger {
+  color: #b45309;
+  font-weight: 700;
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  font-size: inherit;
+}
+
+.convocation-declaration-box {
+  margin-top: 18px;
+  padding: 16px;
+  background: var(--lpu-light-gray);
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.convocation-agree-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+  font-weight: 700;
+  color: var(--lpu-black);
+  cursor: pointer;
+}
+
+/* Footer Navigation */
+.convocation-form-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 40px;
+  background: var(--lpu-light-gray);
+  border-top: 1px solid #e2e8f0;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.convocation-footer-right {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.convocation-btn-outline {
+  background: transparent;
+  border: 2px solid var(--lpu-black);
+  color: var(--lpu-black);
+  padding: 10px 24px;
+}
+
+.convocation-btn-outline:hover {
+  background: var(--lpu-black);
+  color: var(--lpu-white);
+}
+
+/* Preview Modal Content */
+.convocation-modal-header {
+  background: var(--lpu-black);
+  color: var(--lpu-white);
+  padding: 16px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 3px solid var(--lpu-orange);
+}
+
+.convocation-modal-header h3 {
+  font-size: 1.1rem;
+  color: var(--lpu-orange);
+}
+
+.convocation-modal-body {
+  padding: 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.convocation-preview-section h4 {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--lpu-black);
+  background: var(--lpu-light-gray);
+  padding: 6px 12px;
+  border-left: 3px solid var(--lpu-orange);
+  margin-bottom: 10px;
+}
+
+.convocation-preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.convocation-preview-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.convocation-preview-table td:first-child {
+  font-weight: 700;
+  color: #555;
+  width: 42%;
+}
+
+@media (max-width: 768px) {
+  .convocation-form-body {
+    padding: 24px 18px;
+  }
+
+  .convocation-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .convocation-stepper-header {
+    padding: 18px 12px;
+  }
+
+  .convocation-step-label {
+    font-size: 0.68rem;
+  }
+
+  .convocation-form-footer {
+    padding: 16px 18px;
+  }
+}

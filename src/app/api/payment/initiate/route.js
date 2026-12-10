@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-
+// payment goes to EDTECH INNOVATE
 export async function POST(request) {
   try {
     const body = await request.json();

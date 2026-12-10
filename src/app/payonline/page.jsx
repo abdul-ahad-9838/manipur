@@ -1,5 +1,5 @@
 "use client";
-
+// payment EDTECH pe jayega
 import React, { useState } from "react";
 import "@/styles/PayOnline.css";
 

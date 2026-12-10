@@ -96,6 +96,9 @@ function Preview({ src, mime, height, onRemove }) {
  *
  * Multiple mode (multiple={true}):
  *   value = string[], onChange(urlsArray)
+ *
+ * showUrlInput = true  -> URL text field dikhega
+ * showUrlInput = false -> sirf upload button dikhega
  */
 export default function ImageUploader({
   value,
@@ -108,6 +111,9 @@ export default function ImageUploader({
   multiple = false,
   maxFiles = 10,
   requireAuth = true,
+  showUrlInput = true,
+  maxSize = MAX_SIZE,
+  allowedMimes, // e.g. ["image/jpeg", "image/png"]
 }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -117,12 +123,19 @@ export default function ImageUploader({
   const types = [].concat(type);
   const allowImage = types.includes("image") || types.includes("file");
   const allowPdf = types.includes("pdf") || types.includes("file");
-  const accept = [allowImage && "image/*", allowPdf && "application/pdf"]
-    .filter(Boolean)
-    .join(",");
+  const accept = allowedMimes?.length
+    ? allowedMimes.join(",")
+    : [allowImage && "image/*", allowPdf && "application/pdf"]
+      .filter(Boolean)
+      .join(",");
 
   const urls = multiple ? (Array.isArray(value) ? value : []) : [];
   const mime = mimeTypeProp || localMime;
+
+  const formatSize = (bytes) =>
+    bytes >= 1024 * 1024
+      ? `${Math.round(bytes / (1024 * 1024))}MB`
+      : `${Math.round(bytes / 1024)}KB`;
 
   const validate = (file) => {
     const isImage = file.type.startsWith("image/");
@@ -131,7 +144,12 @@ export default function ImageUploader({
     if (!isImage && !isPdf) return "Only image or PDF files are allowed.";
     if (isImage && !allowImage) return "Image uploads are not allowed here.";
     if (isPdf && !allowPdf) return "PDF uploads are not allowed here.";
-    if (file.size > MAX_SIZE) return "File must be under 5MB.";
+    if (allowedMimes?.length && !allowedMimes.includes(file.type)) {
+      return `Only ${allowedMimes
+        .map((m) => m.split("/")[1].toUpperCase())
+        .join("/")} files are allowed.`;
+    }
+    if (file.size > maxSize) return `File must be under ${formatSize(maxSize)}.`;
     return null;
   };
 
@@ -210,7 +228,7 @@ export default function ImageUploader({
       )}
 
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        {!multiple && (
+        {!multiple && showUrlInput && (
           <input
             type="text"
             value={value || ""}
