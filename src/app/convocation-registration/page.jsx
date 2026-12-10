@@ -76,10 +76,9 @@ function getErrors(form, step) {
 }
 
 export default function ConvocationPage() {
-    const [step, setStep] = useState(1);
+    const [step, setStep] = useState(5);
     const [form, setForm] = useState(INITIAL_STATE);
     const [errors, setErrors] = useState({});
-    const [stepError, setStepError] = useState("");
     const [showPreview, setShowPreview] = useState(false);
     const [submittedData, setSubmittedData] = useState(null);
     const [submitting, setSubmitting] = useState(false);
@@ -88,9 +87,8 @@ export default function ConvocationPage() {
     const [enrollmentNo, setEnrollmentNo] = useState("");
     const [fetching, setFetching] = useState(false);
     const [fetchMsg, setFetchMsg] = useState({ type: "", text: "" });
-    const [locked, setLocked] = useState({}); // { fullName: true, dob: true, ... }
-    const [verified, setVerified] = useState(false); // student mila ya nahi
-    const [toast, setToast] = useState(null); // { type: "error" | "success", text }
+    const [locked, setLocked] = useState({});
+    const [verified, setVerified] = useState(false);
 
     const [states, setStates] = useState([]);
     const [districtsMap, setDistrictsMap] = useState({});
@@ -104,12 +102,7 @@ export default function ConvocationPage() {
             .finally(() => setLoadingLocations(false));
     }, []);
 
-    // toast auto hide
-    useEffect(() => {
-        if (!toast) return;
-        const t = setTimeout(() => setToast(null), 4000);
-        return () => clearTimeout(t);
-    }, [toast]);
+
 
     async function ensureDistrictsForState(stateName) {
         if (!stateName || districtsMap[stateName]?.length) return;
@@ -159,7 +152,6 @@ export default function ConvocationPage() {
             setForm((prev) => ({ ...prev, miuRegNo: prefillRegNo }));
         }
         setErrors({});
-        setStepError("");
         setVerified(true);
         setStep(2);
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -222,10 +214,6 @@ export default function ConvocationPage() {
                     type: "error",
                     text: "Student record not found. Please fill in your details manually."
                 });
-                setToast({
-                    type: "error",
-                    text: "Student not found. You can continue with manual registration."
-                });
                 continueManually(id);
                 return;
             }
@@ -265,17 +253,13 @@ export default function ConvocationPage() {
             setErrors({});
             setVerified(true);
             setStep(2);
-            setStepError("");
 
             setFetchMsg({
                 type: "success",
                 text: "Student details fetched successfully."
             });
 
-            setToast({
-                type: "success",
-                text: "Student details fetched successfully."
-            });
+
 
             window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -287,10 +271,6 @@ export default function ConvocationPage() {
                 text: err.message || "Something went wrong. Please try again."
             });
 
-            setToast({
-                type: "error",
-                text: err.message || "Something went wrong. Please try again."
-            });
 
         } finally {
             setFetching(false);
@@ -320,9 +300,7 @@ export default function ConvocationPage() {
             if (Object.keys(found).length) {
                 setErrors(found);
                 setStep(s);
-                setStepError(
-                    `Please complete "${STEPS[s - 1].label}" first.`
-                );
+
 
                 window.scrollTo({ top: 0, behavior: "smooth" });
                 return false;
@@ -330,7 +308,6 @@ export default function ConvocationPage() {
         }
 
         setErrors({});
-        setStepError("");
         setStep(Math.min(target, STEPS.length));
 
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -487,20 +464,6 @@ export default function ConvocationPage() {
 
     return (
         <main>
-            {toast && (
-                <div
-                    role="alert"
-                    onClick={() => setToast(null)}
-                    style={{
-                        position: "fixed", top: 20, right: 20, zIndex: 9999, maxWidth: 360, cursor: "pointer",
-                        padding: "12px 16px", borderRadius: 8, color: "#fff", fontSize: 14,
-                        background: toast.type === "error" ? "#dc2626" : "#16a34a",
-                        boxShadow: "0 4px 14px rgba(0,0,0,0.2)",
-                    }}
-                >
-                    {toast.text}
-                </div>
-            )}
             <section className="simple-hero">
                 <div className="container">
                     <div className="simple-breadcrumb">
