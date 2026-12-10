@@ -72,9 +72,8 @@ export async function POST(request) {
       examPassed: body.examPassed,
       school: body.school,
       subjectDept: body.subjectDept,
-      miuRegNo: body.miuRegNo || "",
+      miuRegNo: body.miuRegNo.toUpperCase() || "",
       yearPassed: body.yearPassed,
-
       presentAddress,
       permanentAddress,
       sameAsPresent: body.sameAsPresent === true,

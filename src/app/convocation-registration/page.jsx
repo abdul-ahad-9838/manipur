@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import ImageUploader from "@/components/ImageUploader";
 import "@/styles/convocation.css";
-import API from "@/lib/api";
 import Link from "next/link";
 
 const UPLOAD_PROPS = {
@@ -14,26 +13,15 @@ const UPLOAD_PROPS = {
 };
 
 const STEPS = [
-    { id: 1, label: "Personal & Photo" },
-    { id: 2, label: "Academic Details" },
-    { id: 3, label: "Address" },
-    { id: 4, label: "Documents & Submit" },
+    { id: 1, label: "Enrollment" },
+    { id: 2, label: "Personal & Photo" },
+    { id: 3, label: "Academic Details" },
+    { id: 4, label: "Address" },
+    { id: 5, label: "Documents & Submit" },
 ];
 
 const ADDRESS_KEYS = ["Address", "State", "District", "Po", "Pin"];
 const LGD_API = "https://india-lgd-index-api.vercel.app/v1";
-const SUBJECTS = [
-    "School of Engineering and Information Technology",
-    "School of Commerce and Management",
-    "School of Science",
-    "School of Vocational Studies",
-    "School of Arts and Humanities",
-    "School of Fire & Safety",
-    "School of Library and Information Science",
-    "School of Paramedical Sciences",
-    "School of Journalism & Mass Communication",
-    "School of Design",
-];
 const EXAMS = [["UG", "Undergraduate (UG)"], ["PG", "Postgraduate (PG)"], ["Diploma", "Diploma / Certificate"]];
 
 const INITIAL_STATE = {
@@ -45,12 +33,20 @@ const INITIAL_STATE = {
     marksheetUrl: "", agreed: false,
 };
 
+// DB ka ISO date -> dd/mm/yyyy
+const isoToDmy = (v) => {
+    const [y, m, d] = String(v).slice(0, 10).split("-");
+    return y && m && d ? `${d}/${m}/${y}` : "";
+};
+// ye fields API se auto-fill hoke lock hote hain
+const AUTOFILL_KEYS = ["fullName", "dob", "mobile", "email", "school", "subjectDept", "miuRegNo"];
+const LOCKED_STYLE = { background: "#f3f4f6", cursor: "not-allowed" };
 
 function getErrors(form, step) {
     const e = {};
     const need = (name, msg) => { if (!String(form[name]).trim() || form[name] === false) e[name] = msg; };
 
-    if (step === 1) {
+    if (step === 2) {
         need("photoUrl", "Passport size photograph is required.");
         need("fullName", "Full name is required.");
         need("dob", "Date of birth is required.");
@@ -59,20 +55,20 @@ function getErrors(form, step) {
         if (form.whatsapp && !/^[0-9]{10}$/.test(form.whatsapp)) e.whatsapp = "Enter a valid 10-digit WhatsApp number.";
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = "Enter a valid email address.";
     }
-    if (step === 2) {
+    if (step === 3) {
         need("marksheetNo", "Last semester marksheet number is required.");
         need("examPassed", "Please select examination passed.");
         need("school", "Please select school.");
         need("subjectDept", "Please select course.");
         need("yearPassed", "Please select year of passed.");
     }
-    if (step === 3) {
+    if (step === 4) {
         ["present", "permanent"].forEach((p) => {
             ADDRESS_KEYS.forEach((k) => need(p + k, "This field is required."));
             if (!/^[1-9][0-9]{5}$/.test(form[`${p}Pin`])) e[`${p}Pin`] = "Enter a valid 6-digit PIN code.";
         });
     }
-    if (step === 4) {
+    if (step === 5) {
         need("marksheetUrl", "Last semester marksheet upload is required.");
         need("agreed", "You must read and agree to all instructions before submitting.");
     }
@@ -88,9 +84,14 @@ export default function ConvocationPage() {
     const [submittedData, setSubmittedData] = useState(null);
     const [submitting, setSubmitting] = useState(false);
 
-    const [schools, setSchools] = useState(SUBJECTS);
-    const [courses, setCourses] = useState([]);
-    const [loadingCourses, setLoadingCourses] = useState(false);
+    // enrollment autofill (submit payload me nahi jaata)
+    const [enrollmentNo, setEnrollmentNo] = useState("");
+    const [fetching, setFetching] = useState(false);
+    const [fetchMsg, setFetchMsg] = useState({ type: "", text: "" });
+    const [locked, setLocked] = useState({}); // { fullName: true, dob: true, ... }
+    const [verified, setVerified] = useState(false); // student mila ya nahi
+    const [toast, setToast] = useState(null); // { type: "error" | "success", text }
+
     const [states, setStates] = useState([]);
     const [districtsMap, setDistrictsMap] = useState({});
     const [loadingLocations, setLoadingLocations] = useState(true);
@@ -101,30 +102,14 @@ export default function ConvocationPage() {
             .then(({ data }) => setStates((data || []).map((s) => s.name).filter(Boolean).sort((a, b) => a.localeCompare(b, "en"))))
             .catch((err) => console.error("Failed to fetch states:", err))
             .finally(() => setLoadingLocations(false));
-
-        API.get("/settings/schools-section")
-            .then(({ data }) => {
-                const list = data?.content?.schools;
-                if (list?.length) setSchools(list.map((s) => s.name));
-            })
-            .catch(() => { });
     }, []);
 
-    // selected school ke courses
+    // toast auto hide
     useEffect(() => {
-        setCourses([]);
-        if (!form.school) {
-            setLoadingCourses(false);
-            return;
-        }
-        let active = true;
-        setLoadingCourses(true);
-        API.get(`/courses/client/${encodeURIComponent(form.school)}`)
-            .then(({ data }) => { if (active) setCourses(data || []); })
-            .catch((err) => console.error("Course fetch error:", err))
-            .finally(() => { if (active) setLoadingCourses(false); });
-        return () => { active = false; };
-    }, [form.school]);
+        if (!toast) return;
+        const t = setTimeout(() => setToast(null), 4000);
+        return () => clearTimeout(t);
+    }, [toast]);
 
     async function ensureDistrictsForState(stateName) {
         if (!stateName || districtsMap[stateName]?.length) return;
@@ -159,6 +144,159 @@ export default function ConvocationPage() {
         setErrors((prev) => ({ ...prev, [name]: "" }));
     }
 
+    function clearAutofill() {
+        setForm((prev) => {
+            const next = { ...prev };
+            AUTOFILL_KEYS.forEach((k) => { if (locked[k]) next[k] = ""; });
+            return next;
+        });
+        setLocked({});
+    }
+
+    function continueManually(prefillRegNo = "") {
+        clearAutofill();
+        if (prefillRegNo) {
+            setForm((prev) => ({ ...prev, miuRegNo: prefillRegNo }));
+        }
+        setErrors({});
+        setStepError("");
+        setVerified(true);
+        setStep(2);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function fetchStudent() {
+        const id = enrollmentNo.trim().toUpperCase();
+
+        if (!id) {
+            setFetchMsg({
+                type: "error",
+                text: "Please enter enrollment number or click 'Fill Form Manually'."
+            });
+            return;
+        }
+
+        setFetching(true);
+        setFetchMsg({ type: "", text: "" });
+
+        try {
+            // STEP 1: Pehle existing convocation application check karein
+            const checkRes = await fetch(
+                `/api/convocation/get-by-refid/${encodeURIComponent(id)}`
+            );
+
+
+            const existingData = await checkRes.json().catch(() => ({}));
+            const existingRecord = existingData?.data || existingData;
+
+            if (checkRes.ok && existingRecord?._id) {
+                const refId = existingRecord.refId;
+
+                if (!refId) {
+                    throw new Error("Application reference ID is missing.");
+                }
+
+                window.location.href =
+                    `/pay-convocation?refId=${encodeURIComponent(refId)}`;
+
+                return;
+            }
+
+            if (!checkRes.ok && checkRes.status !== 404) {
+                throw new Error(
+                    existingData.message || "Unable to check existing application."
+                );
+            }
+
+            // STEP 2: Student API se details fetch karein
+            const res = await fetch(
+                `/api/students/${encodeURIComponent(id)}`
+            );
+
+            const json = await res.json().catch(() => ({}));
+            const s = json.data || json.student || json;
+
+            // Student record nahi mila -> manual form filling allow karein
+            if (!res.ok || !s?.enrollmentNo) {
+                setFetchMsg({
+                    type: "error",
+                    text: "Student record not found. Please fill in your details manually."
+                });
+                setToast({
+                    type: "error",
+                    text: "Student not found. You can continue with manual registration."
+                });
+                continueManually(id);
+                return;
+            }
+
+            // STEP 3: Student record mila -> details autofill aur lock karein
+            const filled = {
+                fullName: s.name,
+                dob: s.dob ? isoToDmy(s.dob) : "",
+                mobile: s.phone,
+                email: s.emailAddress,
+                school: s.course,
+                subjectDept: s.subCourse,
+                miuRegNo: s.enrollmentNo,
+            };
+
+            const nonEmpty = Object.fromEntries(
+                Object.entries(filled).filter(
+                    ([, v]) => v && String(v).trim()
+                )
+            );
+
+            setForm((prev) => ({
+                ...prev,
+                ...nonEmpty,
+                whatsapp:
+                    prev.sameAsMobile && nonEmpty.mobile
+                        ? nonEmpty.mobile
+                        : prev.whatsapp,
+            }));
+
+            setLocked(
+                Object.fromEntries(
+                    Object.keys(nonEmpty).map((k) => [k, true])
+                )
+            );
+
+            setErrors({});
+            setVerified(true);
+            setStep(2);
+            setStepError("");
+
+            setFetchMsg({
+                type: "success",
+                text: "Student details fetched successfully."
+            });
+
+            setToast({
+                type: "success",
+                text: "Student details fetched successfully."
+            });
+
+            window.scrollTo({ top: 0, behavior: "smooth" });
+
+        } catch (err) {
+            console.error("Student fetch error:", err);
+
+            setFetchMsg({
+                type: "error",
+                text: err.message || "Something went wrong. Please try again."
+            });
+
+            setToast({
+                type: "error",
+                text: err.message || "Something went wrong. Please try again."
+            });
+
+        } finally {
+            setFetching(false);
+        }
+    }
+
     function handleSameMobile(checked) {
         setForm((prev) => ({ ...prev, sameAsMobile: checked, whatsapp: checked ? prev.mobile : prev.whatsapp }));
         setErrors((prev) => ({ ...prev, whatsapp: "" }));
@@ -178,24 +316,30 @@ export default function ConvocationPage() {
     function goToStep(target) {
         for (let s = 1; s < target; s += 1) {
             const found = getErrors(form, s);
+
             if (Object.keys(found).length) {
                 setErrors(found);
                 setStep(s);
-                setStepError(`Please complete "${STEPS[s - 1].label}" first.`);
+                setStepError(
+                    `Please complete "${STEPS[s - 1].label}" first.`
+                );
+
                 window.scrollTo({ top: 0, behavior: "smooth" });
                 return false;
             }
         }
+
         setErrors({});
         setStepError("");
-        setStep(Math.min(target, 4));
+        setStep(Math.min(target, STEPS.length));
+
         window.scrollTo({ top: 0, behavior: "smooth" });
         return true;
     }
 
     async function handleSubmit(e) {
         e.preventDefault();
-        if (submitting || !goToStep(5)) return;
+        if (submitting || !goToStep(STEPS.length + 1)) return;
         setSubmitting(true);
         try {
             const response = await fetch("/api/convocation", {
@@ -233,6 +377,8 @@ export default function ConvocationPage() {
     const inputProps = (name, base = "convocation-input") => ({
         className: `${base} ${errors[name] ? "convocation-input-error" : ""}`,
         value: form[name],
+        readOnly: !!locked[name],
+        style: locked[name] ? LOCKED_STYLE : undefined,
         onChange: (e) => setField(name, e.target.value),
     });
 
@@ -242,7 +388,7 @@ export default function ConvocationPage() {
     );
 
     const select = (name, placeholder, options, extra = {}) => (
-        <select {...inputProps(name, "convocation-select")} {...extra}>
+        <select {...inputProps(name, "convocation-select")} {...extra} disabled={!!locked[name] || extra.disabled}>
             <option value="">{placeholder}</option>
             {options.map((o) => {
                 const [value, text] = Array.isArray(o) ? o : [o, o];
@@ -251,8 +397,30 @@ export default function ConvocationPage() {
         </select>
     );
 
-    const upload = (name, height) => (
-        <ImageUploader showUrlInput={false} requireAuth={false} type={["image", "pdf"]} {...UPLOAD_PROPS} height={height} value={form[name]} onChange={(url) => setField(name, url)} />
+    const upload = (name, height, type) => (
+        <ImageUploader
+            showUrlInput={false}
+            requireAuth={false}
+            {...UPLOAD_PROPS}
+            type={type}
+            allowedMimes={
+                type === "image"
+                    ? ["image/jpeg", "image/png"]
+                    : type === "pdf"
+                        ? ["application/pdf"]
+                        : undefined
+            }
+            maxSize={
+                type === "image"
+                    ? 500 * 1024
+                    : type === "pdf"
+                        ? 5 * 1024 * 1024
+                        : undefined
+            }
+            height={height}
+            value={form[name]}
+            onChange={(url) => setField(name, url)}
+        />
     );
 
     const addressFields = (p, title) => (
@@ -267,12 +435,14 @@ export default function ConvocationPage() {
 
     const dobField = () => (
         <div style={{ position: "relative" }}>
-            <input {...inputProps("dob")} readOnly placeholder="dd/mm/yyyy" style={{ width: "100%" }} />
-            <input type="date" aria-label="Date of Birth" min="1950-01-01" max={new Date().toLocaleDateString("en-CA")}
-                value={form.dob.split("/").reverse().join("-")}
-                onClick={(e) => e.target.showPicker?.()}
-                onChange={(e) => setField("dob", e.target.value.split("-").reverse().join("/"))}
-                style={{ position: "absolute", inset: 0, width: "100%", opacity: 0, cursor: "pointer" }} />
+            <input {...inputProps("dob")} readOnly placeholder="dd/mm/yyyy" style={{ width: "100%", ...(locked.dob ? LOCKED_STYLE : {}) }} />
+            {!locked.dob && (
+                <input type="date" aria-label="Date of Birth" min="1950-01-01" max={new Date().toLocaleDateString("en-CA")}
+                    value={form.dob.split("/").reverse().join("-")}
+                    onClick={(e) => e.target.showPicker?.()}
+                    onChange={(e) => setField("dob", e.target.value.split("-").reverse().join("/"))}
+                    style={{ position: "absolute", inset: 0, width: "100%", opacity: 0, cursor: "pointer" }} />
+            )}
         </div>
     );
 
@@ -317,6 +487,20 @@ export default function ConvocationPage() {
 
     return (
         <main>
+            {toast && (
+                <div
+                    role="alert"
+                    onClick={() => setToast(null)}
+                    style={{
+                        position: "fixed", top: 20, right: 20, zIndex: 9999, maxWidth: 360, cursor: "pointer",
+                        padding: "12px 16px", borderRadius: 8, color: "#fff", fontSize: 14,
+                        background: toast.type === "error" ? "#dc2626" : "#16a34a",
+                        boxShadow: "0 4px 14px rgba(0,0,0,0.2)",
+                    }}
+                >
+                    {toast.text}
+                </div>
+            )}
             <section className="simple-hero">
                 <div className="container">
                     <div className="simple-breadcrumb">
@@ -325,7 +509,7 @@ export default function ConvocationPage() {
                     <span className="simple-badge">University Convocation Portal</span>
                     <h1>Convocation Registration Form</h1>
                     <p className="simple-subtitle">
-                        Complete all four steps carefully. Registration fee is Rs. 5000 (includes Lengyan, Certificate, and Certificate Jacket).
+                        Complete all five steps carefully. Registration fee is Rs. 5000 (includes Lengyan, Certificate, and Certificate Jacket).
                     </p>
                 </div>
             </section>
@@ -346,16 +530,53 @@ export default function ConvocationPage() {
 
                 <form onSubmit={handleSubmit} noValidate>
                     <div className="convocation-form-body">
-                        {stepError && Object.values(errors).some(Boolean) && (
-                            <p className="convocation-error-msg" role="alert">{stepError}</p>
-                        )}
 
                         {step === 1 && (
+                            <div>
+                                <h2 className="convocation-section-title">Enrollment Verification</h2>
+                                <p className="convocation-section-subtitle">
+                                    Enter your enrollment number and click Get Details, or proceed manually if your record is not found.
+                                </p>
+                                <div className="convocation-form-grid">
+                                    <div className="convocation-form-group convocation-full-width">
+                                        <label className="convocation-label">Enrollment Number</label>
+                                        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                                            <input
+                                                className="convocation-input"
+                                                style={{ flex: 1, minWidth: 200 }}
+                                                placeholder="e.g. MIU24V0386"
+                                                value={enrollmentNo}
+                                                onChange={(e) => {
+                                                    setEnrollmentNo(e.target.value.toUpperCase());
+                                                    setVerified(false);
+                                                    if (Object.keys(locked).length) clearAutofill();
+                                                    setFetchMsg({ type: "", text: "" });
+                                                }}
+                                                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); fetchStudent(); } }}
+                                            />
+                                            <button type="button" className="btn btn-orange" onClick={fetchStudent} disabled={fetching}>
+                                                {fetching ? "Fetching..." : "Get Details"}
+                                            </button>
+                                        </div>
+                                        {fetchMsg.text && (
+                                            <span
+                                                className={fetchMsg.type === "error" ? "convocation-error-msg" : ""}
+                                                style={fetchMsg.type === "success" ? { color: "#16a34a", fontSize: 13 } : undefined}
+                                            >
+                                                {fetchMsg.text}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {step === 2 && (
                             <div>
                                 <h2 className="convocation-section-title">Personal Information & Photograph</h2>
                                 <p className="convocation-section-subtitle">Enter details exactly as they should appear on your official convocation certificate.</p>
                                 <div className="convocation-form-grid">
-                                    {group("photoUrl", "Passport Size Photograph (JPEG/PNG, max 500KB)", upload("photoUrl", 140), { full: true })}
+                                    {group("photoUrl", "Passport Size Photograph (JPEG/PNG, max 500KB)", upload("photoUrl", 140, "image"), { full: true })}
                                     {group("fullName", "Full Name (Name in Certificate)", <input placeholder="Full Name" {...inputProps("fullName")} />)}
                                     {group("dob", "Date of Birth (DD/MM/YYYY)", dobField())}
                                     {group("gender", "Select Gender", select("gender", "Select Gender", ["Male", "Female", "Other"]))}
@@ -374,32 +595,22 @@ export default function ConvocationPage() {
                             </div>
                         )}
 
-                        {step === 2 && (
+                        {step === 3 && (
                             <div>
                                 <h2 className="convocation-section-title">Academic & Examination Details</h2>
                                 <p className="convocation-section-subtitle">Provide your examination, course and registration details.</p>
                                 <div className="convocation-form-grid">
                                     {group("marksheetNo", "Marksheet No. (Last Semester)", <input placeholder="Marksheet Number" {...inputProps("marksheetNo")} />)}
                                     {group("examPassed", "Examination Passed", select("examPassed", "Select Examination", EXAMS))}
-                                    {group("school", "School", select("school", "Select School", schools, {
-                                        onChange: (e) => {
-                                            setField("school", e.target.value);
-                                            setField("subjectDept", "");
-                                        },
-                                    }))}
-                                    {group("subjectDept", "Course", select(
-                                        "subjectDept",
-                                        !form.school ? "Select School First" : loadingCourses ? "Loading Courses..." : courses.length ? "Select Course" : "No courses found",
-                                        courses.map((c) => c.title),
-                                        { disabled: !form.school || loadingCourses },
-                                    ))}
-                                    {group("miuRegNo", "MIU Registration No.", <input placeholder="Registration Number" {...inputProps("miuRegNo")} />, { required: false })}
+                                    {group("school", "School", <input placeholder="School" {...inputProps("school")} />)}
+                                    {group("subjectDept", "Course", <input placeholder="Course" {...inputProps("subjectDept")} />)}
+                                    {group("miuRegNo", "Enrollment Number.", <input placeholder="Registration Number" {...inputProps("miuRegNo")} />, { required: false })}
                                     {group("yearPassed", "Year of Passed", select("yearPassed", "Select Year of Passed", ["2026", "2025", "2024", "2023"]))}
                                 </div>
                             </div>
                         )}
 
-                        {step === 3 && (
+                        {step === 4 && (
                             <div>
                                 <h2 className="convocation-section-title">Present Address</h2>
                                 <p className="convocation-section-subtitle">Enter your current residential address details.</p>
@@ -414,12 +625,12 @@ export default function ConvocationPage() {
                             </div>
                         )}
 
-                        {step === 4 && (
+                        {step === 5 && (
                             <div>
                                 <h2 className="convocation-section-title">Documents to be uploaded</h2>
                                 <p className="convocation-section-subtitle">Upload clear scans or photos in JPEG, JPG, or PNG format (maximum 500KB each).</p>
                                 <div className="convocation-form-grid">
-                                    {group("marksheetUrl", "Upload Marksheet (Last Semester)", upload("marksheetUrl", 120), { full: true })}
+                                    {group("marksheetUrl", "Upload Combined All Semester Marksheets", upload("marksheetUrl", 120, "pdf"), { full: true })}
                                 </div>
 
                                 <div className="convocation-declaration-box">
@@ -461,9 +672,13 @@ export default function ConvocationPage() {
                             <button type="button" className="btn convocation-btn-outline" onClick={() => goToStep(step - 1)}>Previous</button>
                         ) : <span />}
                         <div className="convocation-footer-right">
-                            <button type="button" className="btn btn-black" onClick={() => setShowPreview(true)}>Preview Form</button>
-                            {step < 4 ? (
-                                <button key="next" type="button" className="btn btn-orange" onClick={() => goToStep(step + 1)}>Next Step</button>
+                            {step === STEPS.length && (
+                                <button type="button" className="btn btn-black" onClick={() => setShowPreview(true)}>Preview Form</button>
+                            )}
+                            {step < STEPS.length ? (
+                                (step > 1 || verified) && (
+                                    <button key="next" type="button" className="btn btn-orange" onClick={() => goToStep(step + 1)}>Next Step</button>
+                                )
                             ) : (
                                 <button key="submit" type="submit" className="btn btn-orange" disabled={submitting}>{submitting ? "Submitting..." : "Submit Registration"}</button>
                             )}

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
+
 import dbConnect from "@/lib/mongodb";
 import Payment from "@/models/Payment";
 import Convocation from "@/models/Convocation";
@@ -6,11 +8,9 @@ import { verifyResponseHash } from "@/lib/easebuzz";
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://miu.co.in";
 
-// Saare redirects isi page par jayenge
 const BASE_PAGE = "/pay-convocation";
 
-// Easebuzz ke status ko apne enum me map karte hain
-// (Easebuzz "failure" bhejta hai, hamare enum me "failed" hai)
+// Easebuzz status mapping
 const mapStatus = (status) => {
   switch (status) {
     case "success":
@@ -26,92 +26,164 @@ const mapStatus = (status) => {
   }
 };
 
-// 303 zaroori hai taaki POST -> GET me convert ho
+// Redirect helper
 const go = (path) => NextResponse.redirect(`${baseUrl}${path}`, 303);
 
-// txnid ho to query me lagao
+// Result page URL
 const pageFor = (target, txnid) =>
   `${BASE_PAGE}/${target}${txnid ? `?txnid=${encodeURIComponent(txnid)}` : ""}`;
 
-// Convocation document me payment paid mark karo
-const markConvocationPaid = async (payment, easepayid) => {
-  if (!payment.refId) {
-    console.error(
-      "Convocation not updated: refId missing on payment ${payment.txnid}. ",
-    );
-    return;
-  }
+// Amount comparison in paise
+const toPaise = (amount) => Math.round(Number(amount) * 100);
 
-  const result = await Convocation.updateOne(
-    { refId: payment.refId },
-    {
-      $set: {
-        paymentStatus: "paid",
-        paymentId: easepayid || payment.txnid,
-      },
-    },
-  );
+// Update Convocation and Payment atomically
+const processSuccessfulPayment = async (payment, data) => {
+  const session = await mongoose.startSession();
 
-  if (result.matchedCount === 0) {
-    console.error(`Convocation not found for refId ${payment.refId}`);
+  try {
+    await session.withTransaction(async () => {
+      // Always read the latest payment inside transaction
+      const currentPayment = await Payment.findById(payment._id).session(
+        session,
+      );
+
+      if (!currentPayment) {
+        throw new Error("Payment record not found");
+      }
+
+      // Already processed: duplicate callback
+      if (
+        currentPayment.status === "success" &&
+        currentPayment.convocationUpdated === true
+      ) {
+        return;
+      }
+
+      if (!currentPayment.refId) {
+        throw new Error("Payment refId missing");
+      }
+
+      // Find Convocation application
+      const application = await Convocation.findOne({
+        refId: currentPayment.refId,
+      }).session(session);
+
+      if (!application) {
+        throw new Error(`Convocation not found: ${currentPayment.refId}`);
+      }
+
+      // Calculate updated paid amount
+      const oldTotalPaid = Number(application.totalPaid || 0);
+
+      const newTotalPaid = Number(
+        (oldTotalPaid + Number(currentPayment.amount)).toFixed(2),
+      );
+
+      const fee = Number(application.fee || 0);
+
+      // Update Convocation
+      application.totalPaid = newTotalPaid;
+
+      application.paymentStatus = newTotalPaid >= fee ? "paid" : "pending";
+
+      application.paymentId = data.easepayid || currentPayment.txnid;
+
+      await application.save({ session });
+
+      // Mark payment as processed
+      currentPayment.status = "success";
+      currentPayment.easepayid = data.easepayid || "";
+
+      currentPayment.bankRefNum = data.bank_ref_num || "";
+
+      currentPayment.mode = data.mode || "";
+
+      currentPayment.errorMessage = "";
+
+      currentPayment.gatewayResponse = data;
+
+      currentPayment.convocationUpdated = true;
+
+      await currentPayment.save({ session });
+    });
+  } finally {
+    await session.endSession();
   }
 };
 
 export async function POST(request) {
   try {
     const formData = await request.formData();
+
     const data = Object.fromEntries(formData.entries());
+
     const { txnid, status } = data;
 
-    if (!txnid) return go(pageFor("failed"));
+    if (!txnid) {
+      return go(pageFor("failed"));
+    }
 
     await dbConnect();
-    const payment = await Payment.findOne({ txnid });
-    if (!payment) return go(pageFor("failed"));
 
-    // Pehle se success ho chuka hai (refresh / duplicate callback)
-    // Convocation update dobara try karte hain, agar pehle fail hua ho
-    if (payment.status === "success") {
-      await markConvocationPaid(payment, payment.easepayid);
+    // 1. Find payment
+    const payment = await Payment.findOne({ txnid });
+
+    if (!payment) {
+      return go(pageFor("failed", txnid));
+    }
+
+    // 2. Verify response hash BEFORE processing
+    if (!verifyResponseHash(data)) {
+      console.error(`Easebuzz hash verification failed: ${txnid}`);
+
+      // Do not modify payment on an unverified callback
+      return go(pageFor("failed", txnid));
+    }
+
+    // 3. Verify transaction amount
+    if (
+      !Number.isFinite(Number(data.amount)) ||
+      toPaise(data.amount) !== toPaise(payment.amount)
+    ) {
+      console.error(`Easebuzz amount mismatch: ${txnid}`);
+
+      // Do not modify payment on a mismatched callback
+      return go(pageFor("failed", txnid));
+    }
+
+    // 4. Map gateway status
+    const finalStatus = mapStatus(status);
+
+    // 5. Successful payment
+    if (finalStatus === "success") {
+      await processSuccessfulPayment(payment, data);
+
       return go(pageFor("success", txnid));
     }
 
-    // 1. Hash verify
-    if (!verifyResponseHash(data)) {
-      payment.status = "failed";
-      payment.errorMessage = "Hash mismatch - possible tampering";
-      payment.gatewayResponse = data;
-      await payment.save();
-      return go(pageFor("failed", txnid));
-    }
+    // 6. Non-success callback
+    // Never downgrade an already successful payment
+    await Payment.updateOne(
+      {
+        _id: payment._id,
+        status: "pending",
+      },
+      {
+        $set: {
+          status: finalStatus,
+          easepayid: data.easepayid || "",
+          bankRefNum: data.bank_ref_num || "",
+          mode: data.mode || "",
+          errorMessage: data.error_Message || data.error || "",
+          gatewayResponse: data,
+        },
+      },
+    );
 
-    // 2. Amount cross-check
-    if (parseFloat(data.amount) !== payment.amount) {
-      payment.status = "failed";
-      payment.errorMessage = "Amount mismatch";
-      payment.gatewayResponse = data;
-      await payment.save();
-      return go(pageFor("failed", txnid));
-    }
-
-    // 3. Payment document update
-    const finalStatus = mapStatus(status);
-    payment.status = finalStatus;
-    payment.easepayid = data.easepayid;
-    payment.bankRefNum = data.bank_ref_num;
-    payment.mode = data.mode;
-    payment.errorMessage = data.error_Message || data.error || "";
-    payment.gatewayResponse = data;
-    await payment.save();
-
-    // 4. Success par Convocation document update
-    if (finalStatus === "success") {
-      await markConvocationPaid(payment, data.easepayid);
-    }
-
-    return go(pageFor(finalStatus === "success" ? "success" : "failed", txnid));
+    return go(pageFor(finalStatus === "pending" ? "failed" : "failed", txnid));
   } catch (error) {
-    console.error("Callback error:", error);
+    console.error("Easebuzz callback error:", error);
+
     return go(pageFor("failed"));
   }
 }

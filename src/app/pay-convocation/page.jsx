@@ -1,7 +1,6 @@
-
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import "@/styles/PayOnline.css";
 import API from "@/lib/api";
@@ -11,27 +10,44 @@ const ALLOWED_PAY_HOSTS = [
   "testpay.easebuzz.in",
 ];
 
-export default function PayOnlinePage() {
-  const searchParams = useSearchParams();
+const PURPOSE = "Convocation Fee";
 
-  // URL: /pay-online?refId=CONV-D81E54DB
+function LoadingCard() {
+  return (
+    <div className="pay-page">
+      <div className="pay-card">
+        <div className="pay-header">
+          <h1 className="pay-title">
+            Online Payment
+          </h1>
+
+          <p className="pay-subtitle">
+            Manipur International University
+          </p>
+        </div>
+
+        <div className="pay-form">
+          <p style={{ textAlign: "center" }}>
+            Loading student details...
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PayOnlineContent() {
+  const searchParams = useSearchParams();
   const refId = searchParams.get("refId");
 
   const [student, setStudent] = useState(null);
-
-  const [form, setForm] = useState({
-    name: "",
-    phone: "",
-    email: "",
-    amount: "",
-    purpose: "Convocation Fee",
-  });
+  const [remainingAmount, setRemainingAmount] = useState(0);
 
   const [loading, setLoading] = useState(false);
   const [fetchingStudent, setFetchingStudent] = useState(true);
   const [serverError, setServerError] = useState("");
 
-  // Fetch student details using reference ID
+  // Fetch student details
   useEffect(() => {
     let isMounted = true;
 
@@ -54,38 +70,40 @@ export default function PayOnlinePage() {
           }
         );
 
-        if (!data.status == "200") {
+        if (!data?.data) {
           throw new Error(
-            data.message || "Student record not found."
+            data?.message || "Student record not found."
           );
         }
 
-
         const record = data.data;
+        const fee = Number(record.fee || 0);
+        const paid = Number(record.totalPaid || 0);
+        const remaining = Number((fee - paid).toFixed(2));
 
-        if (record.paymentStatus === "success") {
-          throw new Error("This convocation fee has already been paid.");
+        if (!Number.isFinite(fee) || fee <= 0) {
+          throw new Error("Invalid convocation fee.");
         }
 
-        if (!record.fee || Number(record.fee) <= 0) {
-          throw new Error("Invalid convocation fee.");
+        if (!Number.isFinite(paid) || paid < 0) {
+          throw new Error("Invalid payment record.");
+        }
+
+        if (remaining <= 0 || record.paymentStatus === "paid") {
+          throw new Error(
+            "Your convocation fee has already been fully paid."
+          );
         }
 
         if (isMounted) {
           setStudent(record);
-
-          setForm({
-            name: record.fullName || "",
-            phone: record.mobile || "",
-            email: record.email || "",
-            amount: String(record.fee),
-            purpose: "Convocation Fee",
-          });
+          setRemainingAmount(remaining);
         }
       } catch (error) {
         if (isMounted) {
           setServerError(
-            error.message || "Unable to fetch student details."
+            error.message ||
+            "Unable to fetch student details."
           );
           setStudent(null);
         }
@@ -103,7 +121,7 @@ export default function PayOnlinePage() {
     };
   }, [refId]);
 
-  // Payment submit
+  // Payment submit — always pays the full remaining amount
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -114,18 +132,14 @@ export default function PayOnlinePage() {
       return;
     }
 
-    if (!/^\d{10}$/.test(form.phone)) {
-      setServerError("Invalid student mobile number.");
-      return;
-    }
+    const amount = Number(remainingAmount.toFixed(2));
 
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) {
-      setServerError("Invalid student email address.");
-      return;
-    }
-
-    if (!Number.isInteger(Number(form.amount)) || Number(form.amount) <= 0) {
-      setServerError("Invalid payment amount.");
+    if (
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      !Number.isSafeInteger(Math.round(amount * 100))
+    ) {
+      setServerError("Invalid payable amount.");
       return;
     }
 
@@ -140,14 +154,7 @@ export default function PayOnlinePage() {
         },
         body: JSON.stringify({
           refId: student.refId,
-          name: student.fullName,
-          phone: student.mobile,
-          email: student.email,
-          amount: student.fee,
-          purpose: "Convocation Fee",
-          miuRegNo: student.miuRegNo,
-          marksheetNo: student.marksheetNo,
-          yearPassed: student.yearPassed,
+          amount,
         }),
       });
 
@@ -178,7 +185,8 @@ export default function PayOnlinePage() {
       window.location.href = url.toString();
     } catch (error) {
       setServerError(
-        error.message || "Network error. Please try again."
+        error.message ||
+        "Network error. Please try again."
       );
       setLoading(false);
     }
@@ -186,26 +194,7 @@ export default function PayOnlinePage() {
 
   // Loading
   if (fetchingStudent) {
-    return (
-      <div className="pay-page">
-        <div className="pay-card">
-          <div className="pay-header">
-            <h1 className="pay-title">
-              Online Payment
-            </h1>
-            <p className="pay-subtitle">
-              Manipur International University
-            </p>
-          </div>
-
-          <div className="pay-form">
-            <p style={{ textAlign: "center" }}>
-              Loading student details...
-            </p>
-          </div>
-        </div>
-      </div>
-    );
+    return <LoadingCard />;
   }
 
   // Error / Student not found
@@ -260,9 +249,9 @@ export default function PayOnlinePage() {
           </p>
         </div>
 
-        {/* Student Information */}
         <div className="pay-form">
 
+          {/* Student Information */}
           <div className="pay-field">
             <label>Reference ID</label>
             <input
@@ -285,7 +274,7 @@ export default function PayOnlinePage() {
             <label>Full Name</label>
             <input
               type="text"
-              value={form.name}
+              value={student.fullName || ""}
               readOnly
             />
           </div>
@@ -294,7 +283,7 @@ export default function PayOnlinePage() {
             <label>Mobile Number</label>
             <input
               type="tel"
-              value={form.phone}
+              value={student.mobile || ""}
               readOnly
             />
           </div>
@@ -303,16 +292,7 @@ export default function PayOnlinePage() {
             <label>Email ID</label>
             <input
               type="email"
-              value={form.email}
-              readOnly
-            />
-          </div>
-
-          <div className="pay-field">
-            <label>Marksheet Number</label>
-            <input
-              type="text"
-              value={student.marksheetNo || ""}
+              value={student.email || ""}
               readOnly
             />
           </div>
@@ -330,25 +310,23 @@ export default function PayOnlinePage() {
             <label>Purpose</label>
             <input
               type="text"
-              value={form.purpose}
+              value={PURPOSE}
               readOnly
             />
           </div>
 
+          {/* Fixed Full Payment Amount */}
           <div className="pay-field">
-            <label>
-              Amount (₹)
-              <span className="pay-req">*</span>
-            </label>
-
+            <label>Pay Amount (₹)</label>
             <input
-              type="number"
-              value={form.amount}
+              type="text"
+              value={remainingAmount.toLocaleString("en-IN")}
               readOnly
             />
-
             <small className="pay-amount-note">
-              Convocation fee as per university record.
+              Full remaining amount of ₹
+              {remainingAmount.toLocaleString("en-IN")} must be paid
+              in a single transaction.
             </small>
           </div>
 
@@ -367,7 +345,7 @@ export default function PayOnlinePage() {
             <button
               type="submit"
               className="pay-btn"
-              disabled={loading}
+              disabled={loading || remainingAmount <= 0}
             >
               {loading ? (
                 <span className="pay-spinner">
@@ -376,7 +354,7 @@ export default function PayOnlinePage() {
               ) : (
                 <>
                   🔒 Pay ₹
-                  {Number(form.amount).toLocaleString("en-IN")}
+                  {remainingAmount.toLocaleString("en-IN")}
                 </>
               )}
             </button>
@@ -391,5 +369,13 @@ export default function PayOnlinePage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function PayOnlinePage() {
+  return (
+    <Suspense fallback={<LoadingCard />}>
+      <PayOnlineContent />
+    </Suspense>
   );
 }

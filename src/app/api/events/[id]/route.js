@@ -79,8 +79,6 @@ export async function DELETE(request, { params }) {
     // Check event exists
     const event = await Event.findById(id);
 
-    console.log(id);
-
     if (!event) {
       return NextResponse.json({ message: "Not found" }, { status: 404 });
     }

@@ -175,3 +175,29 @@ export async function PATCH(request, { params }) {
     );
   }
 }
+
+export async function GET(request, { params }) {
+  try {
+    const { id } = await params;
+
+    await dbConnect();
+
+    const student = await Student.findOne({ enrollmentNo: id }).sort({
+      createdAt: -1,
+    });
+
+    if (!student) {
+      return NextResponse.json(
+        { message: "Student not found" },
+        { status: 404 },
+      );
+    }
+
+    return NextResponse.json(student, { status: 200 });
+  } catch (error) {
+    return NextResponse.json(
+      { message: error.message || "Failed to fetch students" },
+      { status: 500 },
+    );
+  }
+}

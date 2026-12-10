@@ -57,7 +57,6 @@ const convocationSchema = new mongoose.Schema(
 
     mobile: pattern("Mobile number", /^\d{10}$/),
 
-    // Optional
     whatsapp: {
       type: String,
       trim: true,
@@ -125,14 +124,24 @@ const convocationSchema = new mongoose.Schema(
     fee: {
       type: Number,
       default: 5000,
+      min: 0,
     },
 
+    // Total successful payments
+    totalPaid: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    // Payment Status
     paymentStatus: {
       type: String,
       enum: ["pending", "paid"],
       default: "pending",
     },
 
+    // Latest successful payment ID
     paymentId: {
       type: String,
       default: "",

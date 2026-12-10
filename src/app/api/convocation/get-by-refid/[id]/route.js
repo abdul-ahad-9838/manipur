@@ -6,9 +6,14 @@ export async function GET(request, { params }) {
   try {
     await dbConnect();
 
-    const { id } = await params;
+    let { id } = await params;
 
-    const application = await Convocation.findOne({ refId: id });
+    const application = await Convocation.findOne({
+      $or: [
+        { refId: { $regex: `^${id}$`, $options: "i" } },
+        { miuRegNo: { $regex: `^${id}$`, $options: "i" } },
+      ],
+    });
 
     if (!application) {
       return NextResponse.json(
@@ -17,7 +22,7 @@ export async function GET(request, { params }) {
       );
     }
 
-    return NextResponse.json(application);
+    return NextResponse.json(application, { status: 200 });
   } catch (error) {
     console.error("Convocation GET Error:", error);
 

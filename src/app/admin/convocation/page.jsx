@@ -8,18 +8,18 @@ import Link from "next/link";
 export default function AdminConvocation() {
     const [applications, setApplications] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [updating, setUpdating] = useState(null);
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("all");
 
     const fetchApplications = async () => {
         try {
+            setLoading(true);
             const { data } = await API.get("/convocation", {
                 params: { _t: Date.now() },
                 headers: { "Cache-Control": "no-cache" },
             });
 
-            setApplications(data);
+            setApplications(Array.isArray(data) ? data : data?.data || []);
         } catch (error) {
             toast.error("Error fetching applications.");
         } finally {
@@ -31,28 +31,6 @@ export default function AdminConvocation() {
         fetchApplications();
     }, []);
 
-    const updatePaymentStatus = async (id, paymentStatus) => {
-        setUpdating(id);
-
-        try {
-            await API.patch(`/convocation/${id}`, { paymentStatus });
-
-            setApplications((prev) =>
-                prev.map((item) =>
-                    item._id === id ? { ...item, paymentStatus } : item
-                )
-            );
-
-            toast.success("Payment status updated.");
-        } catch (error) {
-            toast.error(
-                error.response?.data?.message || "Error updating payment status."
-            );
-        } finally {
-            setUpdating(null);
-        }
-    };
-
     const filteredApplications = applications.filter((item) => {
         const query = search.toLowerCase();
 
@@ -60,7 +38,9 @@ export default function AdminConvocation() {
             item.fullName?.toLowerCase().includes(query) ||
             item.mobile?.includes(query) ||
             item.email?.toLowerCase().includes(query) ||
-            item.refId?.toLowerCase().includes(query);
+            item.refId?.toLowerCase().includes(query) ||
+            item.miuRegNo?.toLowerCase().includes(query) ||
+            item.paymentId?.toLowerCase().includes(query);
 
         const matchesFilter =
             filter === "all" || item.paymentStatus === filter;
@@ -68,18 +48,38 @@ export default function AdminConvocation() {
         return matchesSearch && matchesFilter;
     });
 
+    const tableHeaders = [
+        "S.No",
+        "Reference ID",
+        "Reg. No.",
+        "Name",
+        "DOB",
+        "Gender",
+        "Mobile",
+        "Email",
+        "Exam",
+        "School",
+        "Course / Subject",
+        "Year",
+        "Fee",
+        "Paid",
+        "Payment Status",
+        "Payment ID",
+        "Details",
+    ];
+
     return (
-        <div style={{ padding: 20, maxWidth: 1400, margin: "auto" }}>
+        <div style={{ padding: 20, maxWidth: 1500, margin: "auto" }}>
             <div className="faq-top-row">
                 <h1>🎓 Convocation Applications</h1>
             </div>
 
             <div style={{ display: "flex", gap: 10, margin: "20px 0", flexWrap: "wrap" }}>
                 <input
-                    placeholder="Search name, mobile, email, ref ID..."
+                    placeholder="Search name, mobile, email, ref ID, reg no, payment ID..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    style={{ padding: 10, flex: 1, minWidth: 200 }}
+                    style={{ padding: 10, flex: 1, minWidth: 220 }}
                 />
 
                 <select
@@ -101,28 +101,17 @@ export default function AdminConvocation() {
                 <p>Loading...</p>
             ) : (
                 <div style={{ overflowX: "auto" }}>
-                    <table style={{
-                        width: "100%",
-                        borderCollapse: "collapse",
-                        fontSize: 13,
-                        whiteSpace: "nowrap"
-                    }}>
+                    <table
+                        style={{
+                            width: "100%",
+                            borderCollapse: "collapse",
+                            fontSize: 13,
+                            whiteSpace: "nowrap",
+                        }}
+                    >
                         <thead>
                             <tr style={{ background: "#222", color: "#fff" }}>
-                                {[
-                                    "S.No",
-                                    "Reference",
-                                    "Name",
-                                    "DOB",
-                                    "Mobile",
-                                    "Email",
-                                    "School",
-                                    "Course / Subject",
-                                    "Year",
-                                    "Fee",
-                                    "Payment",
-                                    "Details"
-                                ].map((heading) => (
+                                {tableHeaders.map((heading) => (
                                     <th key={heading} style={{ padding: 10, textAlign: "left" }}>
                                         {heading}
                                     </th>
@@ -134,34 +123,29 @@ export default function AdminConvocation() {
                             {filteredApplications.map((item, index) => (
                                 <tr key={item._id} style={{ borderBottom: "1px solid #ddd" }}>
                                     <td style={cellStyle}>{index + 1}</td>
-                                    <td style={cellStyle}>{item.refId}</td>
-                                    <td style={cellStyle}>{item.fullName}</td>
-                                    <td style={cellStyle}>{item.dob}</td>
-                                    <td style={cellStyle}>{item.mobile}</td>
-                                    <td style={cellStyle}>{item.email}</td>
-                                    <td style={cellStyle}>{item.school}</td>
-                                    <td style={cellStyle}>{item.subjectDept}</td>
-                                    <td style={cellStyle}>{item.yearPassed}</td>
-                                    <td style={cellStyle}>₹{item.fee}</td>
-
-                                    <td style={cellStyle}>
-                                        <select
-                                            value={item.paymentStatus}
-                                            disabled={updating === item._id}
-                                            onChange={(e) =>
-                                                updatePaymentStatus(item._id, e.target.value)
-                                            }
-                                            style={{
-                                                padding: 5,
-                                                borderRadius: 5,
-                                                color: item.paymentStatus === "paid" ? "green" : "#b77900"
-                                            }}
-                                        >
-                                            <option value="pending">Pending</option>
-                                            <option value="paid">Paid</option>
-                                        </select>
+                                    <td style={cellStyle}>{item.refId || "-"}</td>
+                                    <td style={cellStyle}>{item.miuRegNo || "-"}</td>
+                                    <td style={cellStyle}>{item.fullName || "-"}</td>
+                                    <td style={cellStyle}>{item.dob || "-"}</td>
+                                    <td style={cellStyle}>{item.gender || "-"}</td>
+                                    <td style={cellStyle}>{item.mobile || "-"}</td>
+                                    <td style={cellStyle}>{item.email || "-"}</td>
+                                    <td style={cellStyle}>{item.examPassed || "-"}</td>
+                                    <td style={cellStyle}>{item.school || "-"}</td>
+                                    <td style={cellStyle}>{item.subjectDept || "-"}</td>
+                                    <td style={cellStyle}>{item.yearPassed || "-"}</td>
+                                    <td style={cellStyle}>₹{Number(item.fee || 0).toLocaleString("en-IN")}</td>
+                                    <td style={cellStyle}>₹{Number(item.totalPaid || 0).toLocaleString("en-IN")}</td>
+                                    <td
+                                        style={{
+                                            ...cellStyle,
+                                            fontWeight: 600,
+                                            color: item.paymentStatus === "paid" ? "green" : "#b77900",
+                                        }}
+                                    >
+                                        {item.paymentStatus || "pending"}
                                     </td>
-
+                                    <td style={cellStyle}>{item.paymentId || "-"}</td>
                                     <td style={cellStyle}>
                                         <Link
                                             href={`/admin/convocation/${item._id}`}
@@ -176,7 +160,7 @@ export default function AdminConvocation() {
 
                             {filteredApplications.length === 0 && (
                                 <tr>
-                                    <td colSpan={12} style={{ padding: 20, textAlign: "center" }}>
+                                    <td colSpan={tableHeaders.length} style={{ padding: 20, textAlign: "center" }}>
                                         No applications found.
                                     </td>
                                 </tr>
