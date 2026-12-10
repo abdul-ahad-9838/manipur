@@ -25,8 +25,11 @@ const LGD_API = "https://india-lgd-index-api.vercel.app/v1";
 const EXAMS = [["UG", "Undergraduate (UG)"], ["PG", "Postgraduate (PG)"], ["Diploma", "Diploma / Certificate"]];
 
 const INITIAL_STATE = {
-    photoUrl: "", fullName: "", dob: "", gender: "", mobile: "", whatsapp: "", sameAsMobile: false, email: "",
-    marksheetNo: "", examPassed: "", school: "", subjectDept: "", miuRegNo: "", yearPassed: "",
+    photoUrl: "", fullName: "", dob: "", gender: "", mobile: "", whatsapp: "",
+    sameAsMobile: false, email: "",
+    marksheetNo: "", examPassed: "", school: "", subjectDept: "",
+    topic: "", // Add this
+    miuRegNo: "", yearPassed: "",
     presentAddress: "", presentState: "", presentDistrict: "", presentPo: "", presentPin: "",
     sameAsPresent: false,
     permanentAddress: "", permanentState: "", permanentDistrict: "", permanentPo: "", permanentPin: "",
@@ -567,7 +570,8 @@ export default function ConvocationPage() {
                                     {group("examPassed", "Examination Passed", select("examPassed", "Select Examination", EXAMS))}
                                     {group("school", "School", <input placeholder="School" {...inputProps("school")} />)}
                                     {group("subjectDept", "Course", <input placeholder="Course" {...inputProps("subjectDept")} />)}
-                                    {group("miuRegNo", "Enrollment Number.", <input placeholder="Registration Number" {...inputProps("miuRegNo")} />, { required: false })}
+                                    {group("Topic", "Topic (Only for PhD Student)", <input placeholder="Topic" {...inputProps("topic")} />, { required: false })}
+                                    {group("miuRegNo", "Enrollment Number.", <input placeholder="Enrollment Number" {...inputProps("miuRegNo")} />, { required: false })}
                                     {group("yearPassed", "Year of Passed", select("yearPassed", "Select Year of Passed", ["2026", "2025", "2024", "2023"]))}
                                 </div>
                             </div>
@@ -661,6 +665,7 @@ export default function ConvocationPage() {
                         ["Marksheet No.", form.marksheetNo], ["Examination Passed", form.examPassed],
                         ["School", form.school], ["Course", form.subjectDept], ["MIU Registration No.", form.miuRegNo],
                         ["Year of Passed", form.yearPassed],
+                        ["Topic", form.topic],
                     ])}
                     {table("Addresses & Documents", [
                         ["Present Address", fullAddress("present")], ["Permanent Address", fullAddress("permanent")],

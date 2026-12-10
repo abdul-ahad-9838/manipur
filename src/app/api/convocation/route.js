@@ -73,6 +73,7 @@ export async function POST(request) {
       school: body.school,
       subjectDept: body.subjectDept,
       miuRegNo: body.miuRegNo.toUpperCase() || "",
+      topic: body.topic || "",
       yearPassed: body.yearPassed,
       presentAddress,
       permanentAddress,

@@ -89,6 +89,11 @@ const convocationSchema = new mongoose.Schema(
       default: "",
     },
 
+    topic: {
+      type: String,
+      default: "",
+    },
+
     yearPassed: required("Year of passing"),
 
     // Step 3: Address Details
