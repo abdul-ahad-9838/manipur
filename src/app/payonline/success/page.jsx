@@ -11,12 +11,12 @@ export default function PaymentSuccess() {
     // Easebuzz posts back to this URL — read from URL search params or sessionStorage
     const urlParams = new URLSearchParams(window.location.search);
     setParams({
-      txnid:       urlParams.get('txnid')       || '',
-      amount:      urlParams.get('amount')       || '',
-      productinfo: urlParams.get('productinfo')  || '',
-      firstname:   urlParams.get('firstname')    || '',
-      email:       urlParams.get('email')        || '',
-      status:      urlParams.get('status')       || 'success',
+      txnid: urlParams.get('txnid') || '',
+      amount: urlParams.get('amount') || '',
+      productinfo: urlParams.get('productinfo') || '',
+      firstname: urlParams.get('firstname') || '',
+      email: urlParams.get('email') || '',
+      status: urlParams.get('status') || 'success',
     });
   }, []);
 
@@ -31,10 +31,10 @@ export default function PaymentSuccess() {
 
         {params.txnid && (
           <div className="pay-result-details">
-            {params.txnid      && <div className="pay-detail-row"><span>Transaction ID</span><strong>{params.txnid}</strong></div>}
-            {params.amount     && <div className="pay-detail-row"><span>Amount Paid</span><strong>₹{parseFloat(params.amount).toLocaleString('en-IN')}</strong></div>}
+            {params.txnid && <div className="pay-detail-row"><span>Transaction ID</span><strong>{params.txnid}</strong></div>}
+            {params.amount && <div className="pay-detail-row"><span>Amount Paid</span><strong>₹{parseFloat(params.amount).toLocaleString('en-IN')}</strong></div>}
             {params.productinfo && <div className="pay-detail-row"><span>Purpose</span><strong>{params.productinfo}</strong></div>}
-            {params.email      && <div className="pay-detail-row"><span>Email</span><strong>{params.email}</strong></div>}
+            {params.email && <div className="pay-detail-row"><span>Email</span><strong>{params.email}</strong></div>}
           </div>
         )}
 

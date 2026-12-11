@@ -10,11 +10,11 @@ export default function PaymentFailed() {
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     setParams({
-      txnid:       urlParams.get('txnid')      || '',
-      amount:      urlParams.get('amount')      || '',
+      txnid: urlParams.get('txnid') || '',
+      amount: urlParams.get('amount') || '',
       productinfo: urlParams.get('productinfo') || '',
-      firstname:   urlParams.get('firstname')   || '',
-      error:       urlParams.get('error')       || 'Transaction could not be completed.',
+      firstname: urlParams.get('firstname') || '',
+      error: urlParams.get('error') || 'Transaction could not be completed.',
     });
   }, []);
 
@@ -33,8 +33,8 @@ export default function PaymentFailed() {
 
         {params.txnid && (
           <div className="pay-result-details">
-            {params.txnid       && <div className="pay-detail-row"><span>Transaction ID</span><strong>{params.txnid}</strong></div>}
-            {params.amount      && <div className="pay-detail-row"><span>Amount</span><strong>₹{parseFloat(params.amount).toLocaleString('en-IN')}</strong></div>}
+            {params.txnid && <div className="pay-detail-row"><span>Transaction ID</span><strong>{params.txnid}</strong></div>}
+            {params.amount && <div className="pay-detail-row"><span>Amount</span><strong>₹{parseFloat(params.amount).toLocaleString('en-IN')}</strong></div>}
             {params.productinfo && <div className="pay-detail-row"><span>Purpose</span><strong>{params.productinfo}</strong></div>}
           </div>
         )}
@@ -44,7 +44,7 @@ export default function PaymentFailed() {
         </p> */}
 
         <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-          <Link href="/payonline" className="pay-result-btn">Try Again</Link>
+          <Link href="/paynow" className="pay-result-btn">Try Again</Link>
           <Link href="/" className="pay-result-btn pay-result-btn-outline">Return to Home</Link>
         </div>
       </div>

@@ -43,8 +43,8 @@ export async function POST(request) {
     formdata.append("phone", phone);
     formdata.append("amount", formattedAmount);
     formdata.append("purpose", productinfo);
-    formdata.append("successurl", `${baseUrl}/paynow/success`);
-    formdata.append("failedurl", `${baseUrl}/paynow/failed`);
+    formdata.append("successurl", `${baseUrl}/api/payment/paynow/success`);
+    formdata.append("failedurl", `${baseUrl}/api/payment/paynow/failed`);
     formdata.append("transaction_id", txnid);
     const response = await fetch(
       "https://vocational.miu.edu.in/ams/app/easebuzz/website-pay-new",

@@ -4,6 +4,8 @@ import { generateRequestHash, EASEBUZZ_API_BASE } from "@/lib/easebuzz";
 import Payment from "@/models/Payment";
 import Convocation from "@/models/Convocation";
 
+// for convocation pay
+
 const SPLIT_LABEL = process.env.EASEBUZZ_SPLIT_LABEL || "MIU";
 
 export async function POST(request) {
