@@ -297,14 +297,6 @@ function PayOnlineContent() {
             />
           </div>
 
-          <div className="pay-field">
-            <label>Year Passed</label>
-            <input
-              type="text"
-              value={student.yearPassed || ""}
-              readOnly
-            />
-          </div>
 
           <div className="pay-field">
             <label>Purpose</label>

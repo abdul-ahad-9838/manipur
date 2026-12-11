@@ -14,22 +14,24 @@
   border: 1px solid #e5e7eb;
 }
 
-/* Stepper */
+/* Stepper (5 steps) */
 .convocation-stepper-header {
   background: var(--lpu-light-gray);
   padding: 24px 30px;
   border-bottom: 1px solid #e2e8f0;
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   position: relative;
 }
 
+/* Track runs from the center of the 1st circle to the center of the 5th.
+   Each step is 20% of the content width, so centers sit at 10% / 90%. */
 .convocation-stepper-track {
   position: absolute;
   top: 42px;
-  left: 12%;
-  right: 12%;
+  left: calc(30px + (100% - 60px) / 10);
+  right: calc(30px + (100% - 60px) / 10);
   height: 3px;
   background: #d1d5db;
   z-index: 1;
@@ -49,7 +51,7 @@
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  width: 25%;
+  width: 20%;
   text-align: center;
 }
 
@@ -127,7 +129,7 @@
 /* Grid & Inputs */
 .convocation-form-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -139,6 +141,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .convocation-label {
@@ -420,6 +423,7 @@
 .convocation-preview-table td {
   padding: 7px 10px;
   border-bottom: 1px solid #f1f5f9;
+  word-break: break-word;
 }
 
 .convocation-preview-table td:first-child {
@@ -441,8 +445,15 @@
     padding: 18px 12px;
   }
 
+  .convocation-stepper-track {
+    top: 36px;
+    left: calc(12px + (100% - 24px) / 10);
+    right: calc(12px + (100% - 24px) / 10);
+  }
+
   .convocation-step-label {
-    font-size: 0.68rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.2px;
   }
 
   .convocation-form-footer {

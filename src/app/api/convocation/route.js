@@ -68,18 +68,23 @@ export async function POST(request) {
       sameAsMobile: body.sameAsMobile === true,
       email: body.email,
 
+      // Academic details
       marksheetNo: body.marksheetNo,
-      examPassed: body.examPassed,
-      school: body.school,
+      examPassed: body.examPassed, // Program type: UG / PG / PhD
       subjectDept: body.subjectDept,
-      miuRegNo: body.miuRegNo.toUpperCase() || "",
-      topic: body.topic || "",
+      miuRegNo: (body.miuRegNo || "").toUpperCase(),
+      topic: body.examPassed === "PhD" ? body.topic || "" : "", // Topic only for PhD
       yearPassed: body.yearPassed,
+
+      // Addresses
       presentAddress,
       permanentAddress,
       sameAsPresent: body.sameAsPresent === true,
 
+      // Documents
       marksheetUrl: body.marksheetUrl,
+      regCertUrl: body.regCertUrl,
+      declarationUrl: body.declarationUrl || "", // Optional
 
       agreed: true,
 

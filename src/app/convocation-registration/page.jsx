@@ -22,27 +22,30 @@ const STEPS = [
 
 const ADDRESS_KEYS = ["Address", "State", "District", "Po", "Pin"];
 const LGD_API = "https://india-lgd-index-api.vercel.app/v1";
-const EXAMS = [["UG", "Undergraduate (UG)"], ["PG", "Postgraduate (PG)"], ["Diploma", "Diploma / Certificate"]];
+
+// Program type (stored in the existing "examPassed" field)
+const EXAMS = ["UG", "PG", "PhD"];
 
 const INITIAL_STATE = {
     photoUrl: "", fullName: "", dob: "", gender: "", mobile: "", whatsapp: "",
     sameAsMobile: false, email: "",
-    marksheetNo: "", examPassed: "", school: "", subjectDept: "",
-    topic: "", // Add this
+    marksheetNo: "", examPassed: "", subjectDept: "",
+    topic: "",
     miuRegNo: "", yearPassed: "",
     presentAddress: "", presentState: "", presentDistrict: "", presentPo: "", presentPin: "",
     sameAsPresent: false,
     permanentAddress: "", permanentState: "", permanentDistrict: "", permanentPo: "", permanentPin: "",
-    marksheetUrl: "", agreed: false,
+    marksheetUrl: "", regCertUrl: "", declarationUrl: "", agreed: false,
 };
 
-// DB ka ISO date -> dd/mm/yyyy
+// DB ISO date -> dd/mm/yyyy
 const isoToDmy = (v) => {
     const [y, m, d] = String(v).slice(0, 10).split("-");
     return y && m && d ? `${d}/${m}/${y}` : "";
 };
-// ye fields API se auto-fill hoke lock hote hain
-const AUTOFILL_KEYS = ["fullName", "dob", "mobile", "email", "school", "subjectDept", "miuRegNo"];
+
+// These fields are auto-filled from the API and locked
+const AUTOFILL_KEYS = ["fullName", "dob", "mobile", "email", "miuRegNo"];
 const LOCKED_STYLE = { background: "#f3f4f6", cursor: "not-allowed" };
 
 function getErrors(form, step) {
@@ -60,9 +63,9 @@ function getErrors(form, step) {
     }
     if (step === 3) {
         need("marksheetNo", "Last semester marksheet number is required.");
-        need("examPassed", "Please select examination passed.");
-        need("school", "Please select school.");
-        need("subjectDept", "Please select course.");
+        need("examPassed", "Please select program type.");
+        need("subjectDept", "Please enter course.");
+        if (form.examPassed === "PhD") need("topic", "Topic is required for PhD students.");
         need("yearPassed", "Please select year of passed.");
     }
     if (step === 4) {
@@ -73,20 +76,22 @@ function getErrors(form, step) {
     }
     if (step === 5) {
         need("marksheetUrl", "Last semester marksheet upload is required.");
+        need("regCertUrl", "Registration certificate upload is required.");
+        // declarationUrl is optional
         need("agreed", "You must read and agree to all instructions before submitting.");
     }
     return e;
 }
 
 export default function ConvocationPage() {
-    const [step, setStep] = useState(1);
+    const [step, setStep] = useState(3);
     const [form, setForm] = useState(INITIAL_STATE);
     const [errors, setErrors] = useState({});
     const [showPreview, setShowPreview] = useState(false);
     const [submittedData, setSubmittedData] = useState(null);
     const [submitting, setSubmitting] = useState(false);
 
-    // enrollment autofill (submit payload me nahi jaata)
+    // enrollment autofill (not sent in the submit payload)
     const [enrollmentNo, setEnrollmentNo] = useState("");
     const [fetching, setFetching] = useState(false);
     const [fetchMsg, setFetchMsg] = useState({ type: "", text: "" });
@@ -104,8 +109,6 @@ export default function ConvocationPage() {
             .catch((err) => console.error("Failed to fetch states:", err))
             .finally(() => setLoadingLocations(false));
     }, []);
-
-
 
     async function ensureDistrictsForState(stateName) {
         if (!stateName || districtsMap[stateName]?.length) return;
@@ -140,6 +143,15 @@ export default function ConvocationPage() {
         setErrors((prev) => ({ ...prev, [name]: "" }));
     }
 
+    function handleProgramChange(value) {
+        setForm((prev) => ({
+            ...prev,
+            examPassed: value,
+            topic: value === "PhD" ? prev.topic : "",
+        }));
+        setErrors((prev) => ({ ...prev, examPassed: "", topic: "" }));
+    }
+
     function clearAutofill() {
         setForm((prev) => {
             const next = { ...prev };
@@ -166,7 +178,7 @@ export default function ConvocationPage() {
         if (!id) {
             setFetchMsg({
                 type: "error",
-                text: "Please enter enrollment number or click 'Fill Form Manually'."
+                text: "Please enter enrollment number'."
             });
             return;
         }
@@ -175,11 +187,10 @@ export default function ConvocationPage() {
         setFetchMsg({ type: "", text: "" });
 
         try {
-            // STEP 1: Pehle existing convocation application check karein
+            // STEP 1: Check for an existing convocation application
             const checkRes = await fetch(
                 `/api/convocation/get-by-refid/${encodeURIComponent(id)}`
             );
-
 
             const existingData = await checkRes.json().catch(() => ({}));
             const existingRecord = existingData?.data || existingData;
@@ -203,7 +214,7 @@ export default function ConvocationPage() {
                 );
             }
 
-            // STEP 2: Student API se details fetch karein
+            // STEP 2: Fetch student details
             const res = await fetch(
                 `/api/students/${encodeURIComponent(id)}`
             );
@@ -211,7 +222,7 @@ export default function ConvocationPage() {
             const json = await res.json().catch(() => ({}));
             const s = json.data || json.student || json;
 
-            // Student record nahi mila -> manual form filling allow karein
+            // Student not found -> allow manual form filling
             if (!res.ok || !s?.enrollmentNo) {
                 setFetchMsg({
                     type: "error",
@@ -221,14 +232,13 @@ export default function ConvocationPage() {
                 return;
             }
 
-            // STEP 3: Student record mila -> details autofill aur lock karein
+            // STEP 3: Student found -> autofill and lock details
+            // (school and course are no longer auto-filled)
             const filled = {
                 fullName: s.name,
                 dob: s.dob ? isoToDmy(s.dob) : "",
                 mobile: s.phone,
                 email: s.emailAddress,
-                school: s.course,
-                subjectDept: s.subCourse,
                 miuRegNo: s.enrollmentNo,
             };
 
@@ -262,8 +272,6 @@ export default function ConvocationPage() {
                 text: "Student details fetched successfully."
             });
 
-
-
             window.scrollTo({ top: 0, behavior: "smooth" });
 
         } catch (err) {
@@ -273,7 +281,6 @@ export default function ConvocationPage() {
                 type: "error",
                 text: err.message || "Something went wrong. Please try again."
             });
-
 
         } finally {
             setFetching(false);
@@ -295,7 +302,7 @@ export default function ConvocationPage() {
         setErrors({});
     }
 
-    // target se pehle ke saare steps valid hone chahiye
+    // All steps before the target must be valid
     function goToStep(target) {
         for (let s = 1; s < target; s += 1) {
             const found = getErrors(form, s);
@@ -303,7 +310,6 @@ export default function ConvocationPage() {
             if (Object.keys(found).length) {
                 setErrors(found);
                 setStep(s);
-
 
                 window.scrollTo({ top: 0, behavior: "smooth" });
                 return false;
@@ -483,7 +489,7 @@ export default function ConvocationPage() {
             <div className="convocation-form-wrapper">
                 <div className="convocation-stepper-header">
                     <div className="convocation-stepper-track">
-                        <div className="convocation-stepper-progress" style={{ width: `${((step - 1) / (STEPS.length - 1)) * 76}%` }} />
+                        <div className="convocation-stepper-progress" style={{ width: `${((step - 1) / (STEPS.length - 1)) * 100}%` }} />
                     </div>
                     {STEPS.map((item) => (
                         <div key={item.id} onClick={() => goToStep(item.id)}
@@ -510,7 +516,7 @@ export default function ConvocationPage() {
                                             <input
                                                 className="convocation-input"
                                                 style={{ flex: 1, minWidth: 200 }}
-                                                placeholder="e.g. MIU24V0386"
+                                                placeholder="e.g. MIU/Course Name/Year/Enrolment Number"
                                                 value={enrollmentNo}
                                                 onChange={(e) => {
                                                     setEnrollmentNo(e.target.value.toUpperCase());
@@ -564,15 +570,23 @@ export default function ConvocationPage() {
                         {step === 3 && (
                             <div>
                                 <h2 className="convocation-section-title">Academic & Examination Details</h2>
-                                <p className="convocation-section-subtitle">Provide your examination, course and registration details.</p>
+                                <p className="convocation-section-subtitle">Provide your program, course and registration details.</p>
                                 <div className="convocation-form-grid">
                                     {group("marksheetNo", "Marksheet No. (Last Semester)", <input placeholder="Marksheet Number" {...inputProps("marksheetNo")} />)}
-                                    {group("examPassed", "Examination Passed", select("examPassed", "Select Examination", EXAMS))}
-                                    {group("school", "School", <input placeholder="School" {...inputProps("school")} />)}
-                                    {group("subjectDept", "Course", <input placeholder="Course" {...inputProps("subjectDept")} />)}
-                                    {group("Topic", "Topic (Only for PhD Student)", <input placeholder="Topic" {...inputProps("topic")} />, { required: false })}
+
+                                    {group("examPassed", "Program Type",
+                                        select("examPassed", "Select Program Type", EXAMS, {
+                                            onChange: (e) => handleProgramChange(e.target.value),
+                                        })
+                                    )}
+
+                                    {group("subjectDept", "Course (Specialization)", <input placeholder="Course (Specialization)" {...inputProps("subjectDept")} />)}
+
+                                    {form.examPassed === "PhD" &&
+                                        group("topic", "Topic", <input placeholder="Topic" {...inputProps("topic")} />)}
+
                                     {group("miuRegNo", "Enrollment Number.", <input placeholder="Enrollment Number" {...inputProps("miuRegNo")} />, { required: false })}
-                                    {group("yearPassed", "Year of Passed", select("yearPassed", "Select Year of Passed", ["2026", "2025", "2024", "2023"]))}
+                                    {group("yearPassed", "Year of Passed", select("yearPassed", "Select Year of Passed", ["2026", "2025", "2024", "2023", "2022", "2021"]))}
                                 </div>
                             </div>
                         )}
@@ -595,9 +609,11 @@ export default function ConvocationPage() {
                         {step === 5 && (
                             <div>
                                 <h2 className="convocation-section-title">Documents to be uploaded</h2>
-                                <p className="convocation-section-subtitle">Upload clear scans or photos in JPEG, JPG, or PNG format (maximum 500KB each).</p>
+                                <p className="convocation-section-subtitle">Upload clear PDF files (maximum 5MB each).</p>
                                 <div className="convocation-form-grid">
-                                    {group("marksheetUrl", "Upload Combined All Semester Marksheets", upload("marksheetUrl", 120, "pdf"), { full: true })}
+                                    {group("marksheetUrl", "Upload Combined All Semester Marksheets (PDF)", upload("marksheetUrl", 120, "pdf"), { full: true })}
+                                    {group("regCertUrl", "Registration Certificate (PDF)", upload("regCertUrl", 120, "pdf"), { full: true })}
+                                    {group("declarationUrl", "Declaration Notice (PDF)", upload("declarationUrl", 120, "pdf"), { full: true, required: false })}
                                 </div>
 
                                 <div className="convocation-declaration-box">
@@ -616,10 +632,9 @@ export default function ConvocationPage() {
                                             <button type="button" className="convocation-preview-trigger" onClick={() => setShowPreview(true)}>
                                                 Please Click here to Preview
                                             </button>{" "}
-                                            and check carefully before submitting the form. Once submitted record cannot be modified. Upload
-                                            files type should be JPEG, JPG or PNG format.
+                                            and check carefully before submitting the form. Once submitted record cannot be modified.
+                                            Photograph should be in JPEG, JPG or PNG format (max 500KB) and documents in PDF format (max 5MB).
                                         </li>
-                                        <li>Upload files size should be maximum of 500KB.</li>
                                         <li>The registration fee shall be Rs.5000 (Rupees One Thousand Two Hundred only), which includes the cost of the Lengyan, Certificate and Certificate Jacket.</li>
                                         <li>The schedule for the Convocation rehearsal and the distribution of Lengyan shall be notified separately through the University website. Students are advised to visit the University website regularly for further updates and information.</li>
                                     </ol>
@@ -662,14 +677,16 @@ export default function ConvocationPage() {
                         ["Photograph", fileLink(form.photoUrl)],
                     ])}
                     {table("Academic Details", [
-                        ["Marksheet No.", form.marksheetNo], ["Examination Passed", form.examPassed],
-                        ["School", form.school], ["Course", form.subjectDept], ["MIU Registration No.", form.miuRegNo],
+                        ["Marksheet No.", form.marksheetNo], ["Program Type", form.examPassed],
+                        ["Course", form.subjectDept], ["Enrollment No.", form.miuRegNo],
                         ["Year of Passed", form.yearPassed],
-                        ["Topic", form.topic],
+                        ...(form.examPassed === "PhD" ? [["Topic", form.topic]] : []),
                     ])}
                     {table("Addresses & Documents", [
                         ["Present Address", fullAddress("present")], ["Permanent Address", fullAddress("permanent")],
                         ["Marksheet", fileLink(form.marksheetUrl)],
+                        ["Registration Certificate", fileLink(form.regCertUrl)],
+                        ["Declaration Notice", fileLink(form.declarationUrl)],
                     ])}
                 </>
             ))}

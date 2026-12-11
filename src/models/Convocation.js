@@ -42,7 +42,7 @@ const convocationSchema = new mongoose.Schema(
       trim: true,
     },
 
-    // Step 1: Personal Details
+    // Personal Details
     photoUrl: required("Photograph"),
 
     fullName: required("Full name"),
@@ -74,12 +74,14 @@ const convocationSchema = new mongoose.Schema(
       lowercase: true,
     },
 
-    // Step 2: Academic Details
+    // Academic Details
     marksheetNo: required("Marksheet number"),
 
-    examPassed: choice("Examination", ["UG", "PG", "Diploma"]),
+    // Program type (UG / PG / PhD)
+    // Field name kept as "examPassed" so existing records and the API stay compatible
+    examPassed: choice("Program type", ["UG", "PG", "PhD"]),
 
-    school: required("School"),
+    // "school" field removed
 
     subjectDept: required("Subject / Department"),
 
@@ -89,14 +91,22 @@ const convocationSchema = new mongoose.Schema(
       default: "",
     },
 
+    // Required only when program type is PhD
     topic: {
       type: String,
+      trim: true,
       default: "",
+      required: [
+        function () {
+          return this.examPassed === "PhD";
+        },
+        "Topic is required for PhD students.",
+      ],
     },
 
     yearPassed: required("Year of passing"),
 
-    // Step 3: Address Details
+    // Address Details
     presentAddress: {
       type: addressSchema,
       required: true,
@@ -112,8 +122,18 @@ const convocationSchema = new mongoose.Schema(
       required: true,
     },
 
-    // Step 4: Documents
+    // Documents
     marksheetUrl: required("Last semester marksheet"),
+
+    // Registration certificate (PDF) - required
+    regCertUrl: required("Registration certificate"),
+
+    // Declaration notice (PDF) - optional
+    declarationUrl: {
+      type: String,
+      trim: true,
+      default: "",
+    },
 
     // Declaration
     agreed: {
