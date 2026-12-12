@@ -62,7 +62,7 @@ export default function PayOnlinePage() {
 
     if (!form.email.trim()) {
       e.email = "Email ID is required";
-    } else if (!/\S+@\S+\.\S+/.test(form.email)) {
+    } else if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(form.email.trim())) {
       e.email = "Enter a valid email address";
     }
 
