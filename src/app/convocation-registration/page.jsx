@@ -127,7 +127,7 @@ function getErrors(form, step) {
 }
 
 export default function ConvocationPage() {
-    const [step, setStep] = useState(3);
+    const [step, setStep] = useState(1);
     const [form, setForm] = useState(INITIAL_STATE);
     const [errors, setErrors] = useState({});
     const [showPreview, setShowPreview] = useState(false);
