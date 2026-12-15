@@ -113,6 +113,11 @@ const convocationSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    // reciept download link
+    convocationReceipt: {
+      type: String,
+      default: "",
+    },
 
     // Address Details
     presentAddress: {

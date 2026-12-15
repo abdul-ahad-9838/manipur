@@ -271,13 +271,27 @@ export default function AdminConvocation() {
                                                     </a>
                                                 )}
 
-                                                {item.declarationUrl && (
-                                                    <a href={item.declarationUrl} target="_blank" rel="noreferrer">
-                                                        Declaration
+                                                {item.regCertUrl && (
+                                                    <a href={item.convocationReceipt} target="_blank" rel="noreferrer">
+                                                        Registration
                                                     </a>
                                                 )}
+
+                                                {item.convocationReceipt ? (
+                                                    <a
+                                                        href={item.convocationReceipt}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                    >
+                                                        Receipt
+                                                    </a>
+                                                ) : (
+                                                    <span>Not Available</span>
+                                                )}
+
                                             </div>
                                         </td>
+
 
                                         <td style={cellStyle}>
                                             <Link

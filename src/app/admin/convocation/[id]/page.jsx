@@ -53,16 +53,11 @@ export default function ConvocationDetails() {
         });
     };
 
-    const Detail = ({ label, value }) => (
+    const Detail = ({ label }) => (
         <div style={{ marginBottom: 15, minWidth: 0 }}>
             <small style={{ color: "#777", display: "block", marginBottom: 5 }}>
                 {label}
             </small>
-            <div style={{ fontWeight: 500, overflowWrap: "anywhere" }}>
-                {value !== undefined && value !== null && value !== ""
-                    ? value
-                    : "-"}
-            </div>
         </div>
     );
 
@@ -94,7 +89,6 @@ export default function ConvocationDetails() {
         <div style={{ marginBottom: 15 }}>
             <Detail
                 label={label}
-                value={url ? "Uploaded" : "Not uploaded"}
             />
 
             {url && (
@@ -110,7 +104,7 @@ export default function ConvocationDetails() {
                         textDecoration: "none",
                     }}
                 >
-                    View Document
+                    {label == "Receipt" ? "Download" : "View Document"}
                 </a>
             )}
         </div>
@@ -207,6 +201,7 @@ export default function ConvocationDetails() {
                 <Document label="Marksheet" url={a.marksheetUrl} />
                 <Document label="Registration Certificate" url={a.regCertUrl} />
                 <Document label="Declaration Document" url={a.declarationUrl} />
+                <Document label="Receipt" url={a.convocationReceipt} />
             </Section>
 
             <Section title="Declaration">

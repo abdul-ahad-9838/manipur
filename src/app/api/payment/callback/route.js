@@ -33,6 +33,14 @@ const mapStatus = (status) => {
 // Redirect helper
 const go = (path) => NextResponse.redirect(`${baseUrl}${path}`, 303);
 
+const getConvocationReceiptUrl = (txnid) => {
+  const token = signTxn(txnid);
+
+  return `/api/convocation/receipt?txnid=${encodeURIComponent(
+    txnid,
+  )}&t=${encodeURIComponent(token)}`;
+};
+
 // Result page URL
 const pageFor = (target, txnid) =>
   `${BASE_PAGE}/${target}${txnid ? `?txnid=${encodeURIComponent(txnid)}` : ""}`;
@@ -89,7 +97,6 @@ const processSuccessfulPayment = async (payment, data) => {
       if (!application) {
         throw new Error(`Convocation not found: ${currentPayment.refId}`);
       }
-
       // Calculate updated paid amount
       const oldTotalPaid = Number(application.totalPaid || 0);
 
@@ -106,9 +113,22 @@ const processSuccessfulPayment = async (payment, data) => {
 
       application.paymentId = data.easepayid || currentPayment.txnid;
 
-      // validateModifiedOnly: old applications may miss newer required fields
-      // (for example receiptNo); only the fields changed here are validated
-      await application.save({ session, validateModifiedOnly: true });
+      // Save receipt URL directly from callback
+      if (newTotalPaid >= fee) {
+        console.log("aaya hai if me");
+        application.convocationReceipt = getConvocationReceiptUrl(
+          currentPayment.txnid,
+        );
+        console.log(
+          "aane ke baad",
+          getConvocationReceiptUrl(currentPayment.txnid),
+        );
+      }
+
+      await application.save({
+        session,
+        validateModifiedOnly: true,
+      });
 
       // Mark payment as processed
       currentPayment.status = "success";
