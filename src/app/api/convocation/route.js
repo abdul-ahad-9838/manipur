@@ -226,7 +226,7 @@ export async function GET(request) {
 
     await dbConnect();
 
-    const applications = await Convocation.find({}).sort({ createdAt: -1 });
+    const applications = await Convocation.find({}).sort({ createdAt: 1 });
 
     return NextResponse.json(applications);
   } catch (error) {

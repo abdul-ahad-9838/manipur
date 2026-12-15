@@ -145,6 +145,7 @@ export default function ConvocationDetails() {
 
             <Section title="Application Information">
                 <Detail label="Reference ID" value={a.refId} />
+                <Detail label="Recipt Number" value={a.receiptNo} />
                 <Detail label="Application ID" value={a._id} />
                 <Detail label="Application Status" value={a.status} />
                 <Detail label="Submitted Date" value={formatDate(a.submittedAt)} />

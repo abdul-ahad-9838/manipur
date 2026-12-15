@@ -52,17 +52,7 @@ export default function AdminConvocation() {
     const formatAmount = (amount) =>
         `₹${Number(amount || 0).toLocaleString("en-IN")}`;
 
-    const getAddress = (address) => {
-        if (!address) return "-";
 
-        return [
-            address.address,
-            address.po,
-            address.district,
-            address.state,
-            address.pin,
-        ].filter(Boolean).join(", ");
-    };
 
     const filteredApplications = applications.filter((item) => {
         const query = search.toLowerCase().trim();
@@ -99,6 +89,7 @@ export default function AdminConvocation() {
         "Reference ID",
         "Registration No.",
         "Name",
+        "Serial Number",
         "DOB",
         "Gender",
         "Father Name",
@@ -111,8 +102,6 @@ export default function AdminConvocation() {
         "Research Topic",
         "Marksheet No.",
         "Year Passed",
-        "Present Address",
-        "Permanent Address",
         "Fee",
         "Total Paid",
         "Payment Status",
@@ -215,6 +204,9 @@ export default function AdminConvocation() {
                                         <td style={cellStyle}>
                                             <strong>{item.fullName || "-"}</strong>
                                         </td>
+                                        <td style={cellStyle}>
+                                            <strong>{item.receiptNo || "-"}</strong>
+                                        </td>
                                         <td style={cellStyle}>{item.dob || "-"}</td>
                                         <td style={cellStyle}>{item.gender || "-"}</td>
                                         <td style={cellStyle}>{item.fatherName || "-"}</td>
@@ -228,25 +220,7 @@ export default function AdminConvocation() {
                                         <td style={cellStyle}>{item.marksheetNo || "-"}</td>
                                         <td style={cellStyle}>{item.yearPassed || "-"}</td>
 
-                                        <td
-                                            style={{
-                                                ...cellStyle,
-                                                whiteSpace: "normal",
-                                                minWidth: 220,
-                                            }}
-                                        >
-                                            {getAddress(item.presentAddress)}
-                                        </td>
 
-                                        <td
-                                            style={{
-                                                ...cellStyle,
-                                                whiteSpace: "normal",
-                                                minWidth: 220,
-                                            }}
-                                        >
-                                            {getAddress(item.permanentAddress)}
-                                        </td>
 
                                         <td style={cellStyle}>
                                             {formatAmount(item.fee)}

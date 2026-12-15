@@ -127,7 +127,7 @@ function getErrors(form, step) {
 }
 
 export default function ConvocationPage() {
-    const [step, setStep] = useState(1);
+    const [step, setStep] = useState(3);
     const [form, setForm] = useState(INITIAL_STATE);
     const [errors, setErrors] = useState({});
     const [showPreview, setShowPreview] = useState(false);
@@ -645,7 +645,7 @@ export default function ConvocationPage() {
                     <span className="simple-badge">University Convocation Portal</span>
                     <h1>Convocation Registration Form</h1>
                     <p className="simple-subtitle">
-                        Complete all five steps carefully. Registration fee is Rs. 5000
+                        Complete all five steps carefully. Registration fee is Rs. {form.examPassed == "PhD" ? 6000 : 5000}
                         (includes Lengyan, Certificate, and Certificate Jacket).
                     </p>
                 </div>
@@ -972,8 +972,7 @@ export default function ConvocationPage() {
                                             PDF format (max 5MB).
                                         </li>
                                         <li>
-                                            The registration fee shall be Rs.5000 (Rupees One Thousand
-                                            Two Hundred only), which includes the cost of the Lengyan,
+                                            The registration fee shall be Rs.{form.examPassed == "PhD" ? 6000 : 5000} ({form.examPassed == "PhD" ? "Six" : "Five"} Thousand Rupees Only), which includes the cost of the Lengyan,
                                             Certificate and Certificate Jacket.
                                         </li>
                                         <li>
@@ -1101,7 +1100,7 @@ export default function ConvocationPage() {
                             className="convocation-section-subtitle"
                             style={{ marginBottom: 0 }}
                         >
-                            Your form has been saved. Registration fee: Rs. 5000 (payment
+                            Your form has been saved. Registration fee: Rs. {form.examPassed == "PhD" ? 6000 : 5000} (payment
                             pending).
                         </p>
                     </>,

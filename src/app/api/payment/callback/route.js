@@ -1,10 +1,14 @@
+// Easebuzz callback route for the convocation payment (replace your existing file)
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
+
+// callback for convocation page calls from easebuzz pay
 
 import dbConnect from "@/lib/mongodb";
 import Payment from "@/models/Payment";
 import Convocation from "@/models/Convocation";
 import { verifyResponseHash } from "@/lib/easebuzz";
+import { signTxn } from "@/lib/receiptToken";
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://miu.co.in";
 
@@ -32,6 +36,20 @@ const go = (path) => NextResponse.redirect(`${baseUrl}${path}`, 303);
 // Result page URL
 const pageFor = (target, txnid) =>
   `${BASE_PAGE}/${target}${txnid ? `?txnid=${encodeURIComponent(txnid)}` : ""}`;
+
+// Success page URL with a signed token, used by the receipt download.
+// If signing fails (for example RECEIPT_SECRET is missing), the payment is still a
+// success: we redirect without the token and only the receipt button is hidden.
+const successPage = (txnid) => {
+  const url = pageFor("success", txnid);
+
+  try {
+    return `${url}&t=${signTxn(txnid)}`;
+  } catch (error) {
+    console.error("Receipt token error:", error.message);
+    return url;
+  }
+};
 
 // Amount comparison in paise
 const toPaise = (amount) => Math.round(Number(amount) * 100);
@@ -88,7 +106,9 @@ const processSuccessfulPayment = async (payment, data) => {
 
       application.paymentId = data.easepayid || currentPayment.txnid;
 
-      await application.save({ session });
+      // validateModifiedOnly: old applications may miss newer required fields
+      // (for example receiptNo); only the fields changed here are validated
+      await application.save({ session, validateModifiedOnly: true });
 
       // Mark payment as processed
       currentPayment.status = "success";
@@ -112,12 +132,15 @@ const processSuccessfulPayment = async (payment, data) => {
 };
 
 export async function POST(request) {
+  let txnidForError = "";
+
   try {
     const formData = await request.formData();
 
     const data = Object.fromEntries(formData.entries());
 
     const { txnid, status } = data;
+    txnidForError = txnid || "";
 
     if (!txnid) {
       return go(pageFor("failed"));
@@ -158,7 +181,8 @@ export async function POST(request) {
     if (finalStatus === "success") {
       await processSuccessfulPayment(payment, data);
 
-      return go(pageFor("success", txnid));
+      // success page auto-downloads the receipt using this signed link
+      return go(successPage(txnid));
     }
 
     // 6. Non-success callback
@@ -180,10 +204,10 @@ export async function POST(request) {
       },
     );
 
-    return go(pageFor(finalStatus === "pending" ? "failed" : "failed", txnid));
+    return go(pageFor("failed", txnid));
   } catch (error) {
-    console.error("Easebuzz callback error:", error);
+    console.error("Easebuzz callback error:", txnidForError, error);
 
-    return go(pageFor("failed"));
+    return go(pageFor("failed", txnidForError));
   }
 }
