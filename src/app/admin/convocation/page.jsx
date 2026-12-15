@@ -101,6 +101,8 @@ export default function AdminConvocation() {
         "Name",
         "DOB",
         "Gender",
+        "Father Name",
+        "Mother Name",
         "Mobile",
         "WhatsApp",
         "Email",
@@ -198,9 +200,9 @@ export default function AdminConvocation() {
 
                         <tbody>
                             {filteredApplications.map((item, index) => {
-                                const balance =
-                                    Number(item.fee || 0) -
-                                    Number(item.totalPaid || 0);
+                                // const balance =
+                                //     Number(item.fee || 0) -
+                                //     Number(item.totalPaid || 0);
 
                                 return (
                                     <tr
@@ -215,6 +217,8 @@ export default function AdminConvocation() {
                                         </td>
                                         <td style={cellStyle}>{item.dob || "-"}</td>
                                         <td style={cellStyle}>{item.gender || "-"}</td>
+                                        <td style={cellStyle}>{item.fatherName || "-"}</td>
+                                        <td style={cellStyle}>{item.motherName || "-"}</td>
                                         <td style={cellStyle}>{item.mobile || "-"}</td>
                                         <td style={cellStyle}>{item.whatsapp || "-"}</td>
                                         <td style={cellStyle}>{item.email || "-"}</td>

@@ -161,6 +161,8 @@ export default function ConvocationDetails() {
                 <Detail label="Full Name" value={a.fullName} />
                 <Detail label="Date of Birth" value={a.dob} />
                 <Detail label="Gender" value={a.gender} />
+                <Detail label="Father Name" value={a.fatherName} />
+                <Detail label="Mother Name" value={a.motherName} />
                 <Detail label="Mobile" value={a.mobile} />
                 <Detail label="WhatsApp" value={a.whatsapp} />
                 <Detail

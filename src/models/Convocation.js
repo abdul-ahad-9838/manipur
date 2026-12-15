@@ -46,6 +46,8 @@ const convocationSchema = new mongoose.Schema(
     photoUrl: required("Photograph"),
 
     fullName: required("Full name"),
+    motherName: required("Mother name"),
+    fatherName: required("Father name"),
 
     dob: {
       type: String,
@@ -82,7 +84,6 @@ const convocationSchema = new mongoose.Schema(
     examPassed: choice("Program type", ["UG", "PG", "PhD"]),
 
     // "school" field removed
-
     subjectDept: required("Subject / Department"),
 
     miuRegNo: {
@@ -105,6 +106,13 @@ const convocationSchema = new mongoose.Schema(
     },
 
     yearPassed: required("Year of passing"),
+
+    // reciet number like 0001
+    receiptNo: {
+      type: String,
+      required: true,
+      trim: true,
+    },
 
     // Address Details
     presentAddress: {

@@ -1,11 +1,42 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
-
 import Convocation from "@/models/Convocation";
 import dbConnect from "@/lib/mongodb";
 import { protect } from "@/lib/auth";
+import ReceiptCounter from "@/models/ReceiptCounter";
 
 export const runtime = "nodejs";
+
+const generateReceiptNo = async (yearPassed) => {
+  try {
+    const counter = await ReceiptCounter.findOneAndUpdate(
+      { _id: String(yearPassed) },
+      { $inc: { seq: 1 } },
+      {
+        new: true,
+        upsert: true,
+        setDefaultsOnInsert: true,
+      },
+    );
+
+    return String(counter.seq).padStart(4, "0");
+  } catch (error) {
+    // Handle simultaneous first-time counter creation
+    if (error.code === 11000) {
+      const counter = await ReceiptCounter.findOneAndUpdate(
+        { _id: String(yearPassed) },
+        { $inc: { seq: 1 } },
+        { new: true },
+      );
+
+      if (counter) {
+        return String(counter.seq).padStart(4, "0");
+      }
+    }
+
+    throw error;
+  }
+};
 
 // Generate unique application reference ID
 const generateRefId = () => {
@@ -52,6 +83,12 @@ export async function POST(request) {
     // Address data
     const presentAddress = getAddress(body, "present");
 
+    const receiptNo = await generateReceiptNo(body.yearPassed);
+
+    const fee = body.examPassed === "PhD" ? 6000 : 5000;
+
+    console.log(receiptNo);
+
     const permanentAddress = body.sameAsPresent
       ? { ...presentAddress }
       : getAddress(body, "permanent");
@@ -62,6 +99,8 @@ export async function POST(request) {
       fullName: body.fullName,
       dob: body.dob,
       gender: body.gender,
+      fatherName: body.fatherName,
+      motherName: body.motherName,
 
       mobile: body.mobile,
       whatsapp: body.whatsapp || "",
@@ -76,6 +115,8 @@ export async function POST(request) {
       topic: body.examPassed === "PhD" ? body.topic || "" : "", // Topic only for PhD
       yearPassed: body.yearPassed,
 
+      receiptNo,
+
       // Addresses
       presentAddress,
       permanentAddress,
@@ -89,7 +130,7 @@ export async function POST(request) {
       agreed: true,
 
       // Server-controlled fields
-      fee: 5000,
+      fee,
       paymentStatus: "pending",
       paymentId: "",
       status: "submitted",
@@ -132,6 +173,7 @@ export async function POST(request) {
           fee: savedApplication.fee,
           paymentStatus: savedApplication.paymentStatus,
           status: savedApplication.status,
+          receiptNo: savedApplication.receiptNo,
         },
       },
       { status: 201 },
