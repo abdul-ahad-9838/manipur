@@ -115,13 +115,8 @@ const processSuccessfulPayment = async (payment, data) => {
 
       // Save receipt URL directly from callback
       if (newTotalPaid >= fee) {
-        console.log("aaya hai if me");
         application.convocationReceipt = getConvocationReceiptUrl(
           currentPayment.txnid,
-        );
-        console.log(
-          "aane ke baad",
-          getConvocationReceiptUrl(currentPayment.txnid),
         );
       }
 

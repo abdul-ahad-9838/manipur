@@ -87,8 +87,6 @@ export async function POST(request) {
 
     const fee = body.examPassed === "PhD" ? 6000 : 5000;
 
-    console.log(receiptNo);
-
     const permanentAddress = body.sameAsPresent
       ? { ...presentAddress }
       : getAddress(body, "permanent");

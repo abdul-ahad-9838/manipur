@@ -126,6 +126,9 @@ function getErrors(form, step) {
     return e;
 }
 
+
+
+
 export default function ConvocationPage() {
     const [step, setStep] = useState(1);
     const [form, setForm] = useState(INITIAL_STATE);
@@ -133,6 +136,7 @@ export default function ConvocationPage() {
     const [showPreview, setShowPreview] = useState(false);
     const [submittedData, setSubmittedData] = useState(null);
     const [submitting, setSubmitting] = useState(false);
+    const [open, setOpen] = useState(false);
 
     // enrollment autofill (not sent in the submit payload)
     const [enrollmentNo, setEnrollmentNo] = useState("");
@@ -406,6 +410,7 @@ export default function ConvocationPage() {
                 ...saved,
                 submittedAt: new Date(saved.submittedAt || Date.now()).toLocaleString(),
             });
+            setOpen(true)
         } catch (error) {
             console.error("Convocation Submission Error:", error);
             alert("Something went wrong. Please try again.");
@@ -1031,6 +1036,15 @@ export default function ConvocationPage() {
                                         Next Step
                                     </button>
                                 )
+                            ) : submittedData ? (
+
+                                <Link
+                                    href={`/pay-convocation?refId=${encodeURIComponent(submittedData?.refId || "")}`}
+                                    target="_blank"
+                                    className="btn btn-orange"
+                                >
+                                    Pay Now
+                                </Link>
                             ) : (
                                 <button
                                     key="submit"
@@ -1081,10 +1095,10 @@ export default function ConvocationPage() {
                     </>,
                 )}
 
-            {submittedData &&
+            {submittedData && open &&
                 modal(
                     "Registration Recorded",
-                    () => setSubmittedData(null),
+                    () => { setOpen(false) },
                     "Done",
                     <>
                         <p>

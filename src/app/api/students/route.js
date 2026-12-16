@@ -9,7 +9,6 @@ const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export async function GET(request) {
   try {
     const user = await protect(request);
-    console.log("called");
     if (!user) {
       return NextResponse.json({ message: "Not authorized" }, { status: 401 });
     }
