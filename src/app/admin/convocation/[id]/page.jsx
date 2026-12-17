@@ -53,11 +53,16 @@ export default function ConvocationDetails() {
         });
     };
 
-    const Detail = ({ label }) => (
+    const Detail = ({ label, value }) => (
         <div style={{ marginBottom: 15, minWidth: 0 }}>
             <small style={{ color: "#777", display: "block", marginBottom: 5 }}>
                 {label}
             </small>
+            <div style={{ fontWeight: 500, overflowWrap: "anywhere" }}>
+                {value !== undefined && value !== null && value !== ""
+                    ? value
+                    : "-"}
+            </div>
         </div>
     );
 
@@ -87,9 +92,11 @@ export default function ConvocationDetails() {
 
     const Document = ({ label, url }) => (
         <div style={{ marginBottom: 15 }}>
-            <Detail
-                label={label}
-            />
+            <div style={{ marginBottom: 15, minWidth: 0 }}>
+                <small style={{ color: "#777", display: "block", marginBottom: 5 }}>
+                    {label}
+                </small>
+            </div>
 
             {url && (
                 <a
