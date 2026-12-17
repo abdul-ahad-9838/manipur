@@ -2,11 +2,11 @@ import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import Convocation from "@/models/Convocation";
 import dbConnect from "@/lib/mongodb";
-import { protect } from "@/lib/auth";
 import ReceiptCounter from "@/models/ReceiptCounter";
 
 export const runtime = "nodejs";
 
+// Generate receipt number
 const generateReceiptNo = async (yearPassed) => {
   try {
     const counter = await ReceiptCounter.findOneAndUpdate(
@@ -21,7 +21,6 @@ const generateReceiptNo = async (yearPassed) => {
 
     return String(counter.seq).padStart(4, "0");
   } catch (error) {
-    // Handle simultaneous first-time counter creation
     if (error.code === 11000) {
       const counter = await ReceiptCounter.findOneAndUpdate(
         { _id: String(yearPassed) },
@@ -38,12 +37,12 @@ const generateReceiptNo = async (yearPassed) => {
   }
 };
 
-// Generate unique application reference ID
+// Generate unique reference ID
 const generateRefId = () => {
   return `CONV-${randomBytes(4).toString("hex").toUpperCase()}`;
 };
 
-// Convert frontend address fields into nested address object
+// Address helper
 const getAddress = (data, prefix) => ({
   address: data[`${prefix}Address`],
   state: data[`${prefix}State`],
@@ -52,13 +51,17 @@ const getAddress = (data, prefix) => ({
   pin: data[`${prefix}Pin`],
 });
 
+// ===============================
+// POST - Submit Application
+// ===============================
+
 export async function POST(request) {
   try {
     await dbConnect();
 
     const body = await request.json();
 
-    // Basic request validation
+    // Basic validation
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json(
         {
@@ -80,23 +83,71 @@ export async function POST(request) {
       );
     }
 
-    // Address data
+    // Normalize MIU Registration Number
+    const miuRegNo = (body.miuRegNo || "").trim().toUpperCase();
+
+    // =====================================
+    // CHECK EXISTING APPLICATION BY MIU REG
+    // =====================================
+
+    if (miuRegNo) {
+      const existingApplication = await Convocation.findOne({
+        miuRegNo,
+      });
+
+      if (existingApplication) {
+        return NextResponse.json(
+          {
+            success: true,
+            alreadySubmitted: true,
+            message:
+              "Entry already submitted with this MIU Registration Number.",
+
+            data: {
+              refId: existingApplication.refId,
+              fullName: existingApplication.fullName,
+              miuRegNo: existingApplication.miuRegNo,
+              receiptNo: existingApplication.receiptNo,
+              submittedAt: existingApplication.submittedAt,
+              fee: existingApplication.fee,
+              paymentStatus: existingApplication.paymentStatus,
+              status: existingApplication.status,
+            },
+          },
+          { status: 201 },
+        );
+      }
+    }
+
+    // =====================================
+    // ADDRESS DETAILS
+    // =====================================
+
     const presentAddress = getAddress(body, "present");
-
-    const receiptNo = await generateReceiptNo(body.yearPassed);
-
-    const fee = body.examPassed === "PhD" ? 6000 : 5000;
 
     const permanentAddress = body.sameAsPresent
       ? { ...presentAddress }
       : getAddress(body, "permanent");
 
-    // Prepare database payload
+    // =====================================
+    // RECEIPT NUMBER & FEE
+    // =====================================
+
+    const receiptNo = await generateReceiptNo(body.yearPassed);
+
+    const fee = body.examPassed === "PhD" ? 6000 : 5000;
+
+    // =====================================
+    // APPLICATION DATA
+    // =====================================
+
     const applicationData = {
       photoUrl: body.photoUrl,
+
       fullName: body.fullName,
       dob: body.dob,
       gender: body.gender,
+
       fatherName: body.fatherName,
       motherName: body.motherName,
 
@@ -107,10 +158,13 @@ export async function POST(request) {
 
       // Academic details
       marksheetNo: body.marksheetNo,
-      examPassed: body.examPassed, // Program type: UG / PG / PhD
+      examPassed: body.examPassed,
       subjectDept: body.subjectDept,
-      miuRegNo: (body.miuRegNo || "").toUpperCase(),
-      topic: body.examPassed === "PhD" ? body.topic || "" : "", // Topic only for PhD
+
+      miuRegNo,
+
+      topic: body.examPassed === "PhD" ? body.topic || "" : "",
+
       yearPassed: body.yearPassed,
 
       receiptNo,
@@ -123,11 +177,11 @@ export async function POST(request) {
       // Documents
       marksheetUrl: body.marksheetUrl,
       regCertUrl: body.regCertUrl,
-      declarationUrl: body.declarationUrl || "", // Optional
+      declarationUrl: body.declarationUrl || "",
 
       agreed: true,
 
-      // Server-controlled fields
+      // Server controlled fields
       fee,
       paymentStatus: "pending",
       paymentId: "",
@@ -135,7 +189,10 @@ export async function POST(request) {
       submittedAt: new Date(),
     };
 
-    // Generate reference ID and save application
+    // =====================================
+    // SAVE APPLICATION
+    // =====================================
+
     let savedApplication = null;
 
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -147,9 +204,41 @@ export async function POST(request) {
 
         break;
       } catch (error) {
-        // Retry only if reference ID is duplicated
-        if (error.code === 11000 && error.keyPattern?.refId && attempt < 2) {
-          continue;
+        // Duplicate reference ID or MIU registration number
+        if (error.code === 11000) {
+          // If MIU registration number already exists
+          if (error.keyPattern?.miuRegNo) {
+            const existingApplication = await Convocation.findOne({
+              miuRegNo,
+            });
+
+            if (existingApplication) {
+              return NextResponse.json(
+                {
+                  success: false,
+                  alreadySubmitted: true,
+                  message:
+                    "Entry already submitted with this MIU Registration Number.",
+                  data: {
+                    refId: existingApplication.refId,
+                    fullName: existingApplication.fullName,
+                    miuRegNo: existingApplication.miuRegNo,
+                    receiptNo: existingApplication.receiptNo,
+                    submittedAt: existingApplication.submittedAt,
+                    fee: existingApplication.fee,
+                    paymentStatus: existingApplication.paymentStatus,
+                    status: existingApplication.status,
+                  },
+                },
+                { status: 409 },
+              );
+            }
+          }
+
+          // Retry only for duplicate reference ID
+          if (error.keyPattern?.refId && attempt < 2) {
+            continue;
+          }
         }
 
         throw error;
@@ -160,13 +249,20 @@ export async function POST(request) {
       throw new Error("Unable to generate application reference ID.");
     }
 
+    // =====================================
+    // SUCCESS RESPONSE
+    // =====================================
+
     return NextResponse.json(
       {
         success: true,
+        alreadySubmitted: false,
         message: "Convocation application submitted successfully.",
+
         data: {
           refId: savedApplication.refId,
           fullName: savedApplication.fullName,
+          miuRegNo: savedApplication.miuRegNo,
           submittedAt: savedApplication.submittedAt,
           fee: savedApplication.fee,
           paymentStatus: savedApplication.paymentStatus,
@@ -193,7 +289,7 @@ export async function POST(request) {
       );
     }
 
-    // Duplicate reference ID or other unique constraint
+    // Duplicate key error
     if (error.code === 11000) {
       return NextResponse.json(
         {
@@ -214,14 +310,12 @@ export async function POST(request) {
   }
 }
 
+// ===============================
+// GET - Fetch Applications
+// ===============================
+
 export async function GET(request) {
   try {
-    // const user = await protect(request);
-
-    // if (!user) {
-    //   return NextResponse.json({ message: "Not authorized" }, { status: 401 });
-    // }
-
     await dbConnect();
 
     const applications = await Convocation.find({}).sort({ createdAt: 1 });
