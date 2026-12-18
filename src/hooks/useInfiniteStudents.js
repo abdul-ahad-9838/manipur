@@ -4,11 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import API from "@/lib/api";
 import toast from "react-hot-toast";
 
-const LIMIT = 50;
+const LIMIT = 15;
 const noFilters = { search: "", course: "" };
 
 export default function useInfiniteStudents() {
-  // students.length = filtered total; jo rows abhi fetch nahi hui wo khaali (holes) rehti hain
   const [students, setStudents] = useState([]);
   const [filters, setFilters] = useState(noFilters);
   const [meta, setMeta] = useState({ total: 0, allTotal: 0, courses: [] });

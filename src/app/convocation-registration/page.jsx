@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
 import ImageUploader from "@/components/ImageUploader";
 import "@/styles/convocation.css";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 
 const UPLOAD_PROPS = {
     label: "",
@@ -134,9 +135,8 @@ export default function ConvocationPage() {
     const [form, setForm] = useState(INITIAL_STATE);
     const [errors, setErrors] = useState({});
     const [showPreview, setShowPreview] = useState(false);
-    const [submittedData, setSubmittedData] = useState(null);
     const [submitting, setSubmitting] = useState(false);
-    const [open, setOpen] = useState(false);
+    const router = useRouter();
 
     // enrollment autofill (not sent in the submit payload)
     const [enrollmentNo, setEnrollmentNo] = useState("");
@@ -257,6 +257,7 @@ export default function ConvocationPage() {
             const existingData = await checkRes.json().catch(() => ({}));
             const existingRecord = existingData?.data || existingData;
 
+
             if (checkRes.ok && existingRecord?._id) {
                 const refId = existingRecord.refId;
 
@@ -264,8 +265,8 @@ export default function ConvocationPage() {
                     throw new Error("Application reference ID is missing.");
                 }
 
-                window.location.href = `/pay-convocation?refId=${encodeURIComponent(refId)}`;
-
+                //     window.location.href = `/pay-convocation?refId=${encodeURIComponent(refId)}`;
+                router.push("/convocation-registration/success?alreadySubmitted=true");
                 return;
             }
 
@@ -387,33 +388,37 @@ export default function ConvocationPage() {
 
     async function handleSubmit(e) {
         e.preventDefault();
+
         if (submitting || !goToStep(STEPS.length + 1)) return;
+
         setSubmitting(true);
+
         try {
             const response = await fetch("/api/convocation", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(form),
             });
+
             const result = await response.json().catch(() => ({}));
+
             if (!response.ok) {
-                alert(
+                toast.error(
                     result.errors?.join("\n") ||
                     result.message ||
-                    "Failed to submit application.",
+                    "Failed to submit application."
                 );
                 return;
             }
-            const saved = result.data || result;
-            setSubmittedData({
-                ...form,
-                ...saved,
-                submittedAt: new Date(saved.submittedAt || Date.now()).toLocaleString(),
-            });
-            setOpen(true)
+
+            toast.success("Application submitted successfully!");
+
+            // Redirect to homepage
+            router.push("/convocation-registration/success");
+
         } catch (error) {
             console.error("Convocation Submission Error:", error);
-            alert("Something went wrong. Please try again.");
+            toast.error("Something went wrong. Please try again.");
         } finally {
             setSubmitting(false);
         }
@@ -624,15 +629,7 @@ export default function ConvocationPage() {
                     <button type="button" className="advisory-btn" onClick={close}>
                         {buttonText}
                     </button>
-                    {submittedData && (
-                        <Link
-                            href={`/pay-convocation?refId=${encodeURIComponent(submittedData?.refId || "")}`}
-                            target="_blank"
-                            className="btn btn-orange"
-                        >
-                            Pay Now
-                        </Link>
-                    )}
+
                 </div>
             </div>
         </div>
@@ -650,8 +647,7 @@ export default function ConvocationPage() {
                     <span className="simple-badge">University Convocation Portal</span>
                     <h1>Convocation Registration Form</h1>
                     <p className="simple-subtitle">
-                        Complete all five steps carefully. Registration fee is Rs. {form.examPassed == "PhD" ? 6000 : 5000}
-                        (includes Lengyan, Certificate, and Certificate Jacket).
+                        Complete all five steps carefully.
                     </p>
                 </div>
             </section>
@@ -976,10 +972,10 @@ export default function ConvocationPage() {
                                             in JPEG, JPG or PNG format (max 500KB) and documents in
                                             PDF format (max 5MB).
                                         </li>
-                                        <li>
+                                        {/* <li>
                                             The registration fee shall be Rs.{form.examPassed == "PhD" ? 6000 : 5000} ({form.examPassed == "PhD" ? "Six" : "Five"} Thousand Rupees Only), which includes the cost of the Lengyan,
                                             Certificate and Certificate Jacket.
-                                        </li>
+                                        </li> */}
                                         <li>
                                             The schedule for the Convocation rehearsal and the
                                             distribution of Lengyan shall be notified separately
@@ -1036,25 +1032,17 @@ export default function ConvocationPage() {
                                         Next Step
                                     </button>
                                 )
-                            ) : submittedData ? (
-
-                                <Link
-                                    href={`/pay-convocation?refId=${encodeURIComponent(submittedData?.refId || "")}`}
-                                    target="_blank"
-                                    className="btn btn-orange"
-                                >
-                                    Pay Now
-                                </Link>
-                            ) : (
-                                <button
-                                    key="submit"
-                                    type="submit"
-                                    className="btn btn-orange"
-                                    disabled={submitting}
-                                >
-                                    {submitting ? "Submitting..." : "Submit Registration"}
-                                </button>
-                            )}
+                            ) :
+                                (
+                                    <button
+                                        key="submit"
+                                        type="submit"
+                                        className="btn btn-orange"
+                                        disabled={submitting}
+                                    >
+                                        {submitting ? "Submitting..." : "Submit Registration"}
+                                    </button>
+                                )}
                         </div>
                     </div>
                 </form>
@@ -1095,30 +1083,6 @@ export default function ConvocationPage() {
                     </>,
                 )}
 
-            {submittedData && open &&
-                modal(
-                    "Registration Recorded",
-                    () => { setOpen(false) },
-                    "Done",
-                    <>
-                        <p>
-                            <strong>Reference ID:</strong> {submittedData.refId}
-                        </p>
-                        <p>
-                            <strong>Candidate:</strong> {submittedData.fullName}
-                        </p>
-                        <p>
-                            <strong>Submitted At:</strong> {submittedData.submittedAt}
-                        </p>
-                        <p
-                            className="convocation-section-subtitle"
-                            style={{ marginBottom: 0 }}
-                        >
-                            Your form has been saved. Registration fee: Rs. {form.examPassed == "PhD" ? 6000 : 5000} (payment
-                            pending).
-                        </p>
-                    </>,
-                )}
         </main>
     );
 }

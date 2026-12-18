@@ -56,12 +56,6 @@ const adminCards = [
     description: "View and manage student profiles and details.",
   },
   {
-    href: "/admin/events-gallery",
-    icon: "🖼️",
-    title: "Manage Events Gallery",
-    description: "Add, edit, and manage event gallery photos and details.",
-  },
-  {
     href: "/admin/events",
     icon: "📅",
     title: "Manage Events",
