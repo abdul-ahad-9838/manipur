@@ -197,6 +197,77 @@ const page = () => {
                                 </div>
                             </div>
                         </div>
+                        <div className="partnerCard">
+                            {/* Left Visual / Logo Box */}
+                            <div className="partnerLeft">
+                                <img
+                                    src="/IITS.webp"
+                                    alt="IITS Logo"
+                                    className="partnerLogoImg"
+                                />
+                            </div>
+
+                            {/* Right Partner Details */}
+                            <div className="partnerRight">
+                                {/* Location Header with Flag */}
+                                <div className="partnerLocationRow">
+                                    <svg
+                                        className="flagIcon"
+                                        viewBox="0 0 640 480"
+                                        aria-label="UAE Flag"
+                                    >
+                                        <path fill="#00732f" d="M0 0h640v160H0z" />
+                                        <path fill="#fff" d="M0 160h640v160H0z" />
+                                        <path fill="#000" d="M0 320h640v160H0z" />
+                                        <path fill="red" d="M0 0h220v480H0z" />
+                                    </svg>
+                                    <div>
+                                        <h3 className="countryName">United Arab Emirates</h3>
+                                        <p className="cityName">Dubai, UAE</p>
+                                    </div>
+                                </div>
+
+                                <span className="partnerTag">
+                                    INTERNATIONAL ADMISSION FACILITATION PARTNER
+                                </span>
+                                <h3 className="partnerOrgName">IITS Research and Policy Studies</h3>
+
+                                <div className="partnerDetailsGrid">
+                                    {/* <div className="detailItem">
+                                        <strong>Phone:</strong>
+                                        <a href="tel:+971565389810" className="phoneLink">
+                                            +971 56 538 9810
+                                        </a>
+                                    </div> */}
+                                    {/* address */}
+                                    <div className="detailItem">
+                                        <strong>Address:</strong>
+                                        <address className="addressText">
+                                            Dubai , UAE
+                                        </address>
+                                    </div>
+                                </div>
+
+                                <div className="partnerScopeBanner">
+                                    <svg
+                                        className="scopeBannerIcon"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                    >
+                                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                        <circle cx="9" cy="7" r="4" />
+                                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                    </svg>
+                                    <span>
+                                        <strong>Scope:</strong> Non-Academic Admission Assistance &amp;
+                                        Information Services
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
                     </section>
 
                     {/* Scope of Assistance Section */}
