@@ -4,6 +4,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
+import CustomDatePicker from '@/components/CustomDatePicker';
 
 export default function StudentLogin() {
   const router = useRouter();
@@ -153,43 +154,15 @@ export default function StudentLogin() {
               Date of Birth (DD-MM-YYYY)
             </label>
 
-            <input
-              id="dob"
-              type="date"
-              value={
-                form.dob
-                  ? (() => {
-                    const [dd, mm, yyyy] = form.dob.split('-');
-                    return `${yyyy}-${mm}-${dd}`;
-                  })()
-                  : ''
-              }
-              onChange={(e) => {
-                const value = e.target.value;
-
-                if (value) {
-                  const [yyyy, mm, dd] = value.split('-');
-
-                  setForm({
-                    ...form,
-                    dob: `${dd}-${mm}-${yyyy}`,
-                  });
-                } else {
-                  setForm({ ...form, dob: '' });
-                }
+            <CustomDatePicker
+              value={form.dob}
+              onChange={(value) => {
+                setForm({
+                  ...form,
+                  dob: value,
+                });
               }}
-              autoComplete="bday"
-              required
               disabled={loading}
-              style={{
-                width: '100%',
-                padding: '12px 14px',
-                borderRadius: '10px',
-                border: '1.5px solid #e0e0e0',
-                fontSize: '0.95rem',
-                outline: 'none',
-                boxSizing: 'border-box',
-              }}
             />
           </div>
 

@@ -1,0 +1,115 @@
+.custom-date-picker {
+  position: relative;
+  width: 100%;
+}
+
+.date-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.date-input {
+  width: 100%;
+  padding: 12px 45px 12px 14px;
+  border-radius: 10px;
+  border: 1.5px solid #e0e0e0;
+  font-size: 0.95rem;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.date-input:focus {
+  border-color: #4f46e5;
+}
+
+.calendar-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.calendar-popup {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 280px;
+  max-width: 100%;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+  z-index: 999;
+  box-sizing: border-box;
+}
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.calendar-header button {
+  border: none;
+  background: #f3f4f6;
+  border-radius: 6px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+.calendar-heading {
+  display: flex;
+  gap: 4px;
+}
+
+.calendar-heading select {
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 6px 3px;
+  background: white;
+  max-width: 115px;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.calendar-day-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  padding: 6px 0;
+}
+
+.calendar-date {
+  border: none;
+  background: white;
+  border-radius: 7px;
+  padding: 8px 0;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.calendar-date:hover:not(:disabled) {
+  background: #eef2ff;
+}
+
+.calendar-date.selected {
+  background: #4f46e5;
+  color: white;
+}
+
+.calendar-date:disabled {
+  color: #d1d5db;
+  cursor: not-allowed;
+}
