@@ -93,6 +93,9 @@ const Footer = () => {
                 <Link href="#">Alumni Network</Link>
               </li>
               <li>
+                <Link href="/events">Events</Link>
+              </li>
+              <li>
                 <Link href="/global-outreach">Global Outreach</Link>
               </li>
             </ul>
