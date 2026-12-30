@@ -13,7 +13,7 @@ const navbarItems = [
           {
             label: "Chancellor",
             href: "/about/leadership/chancellor",
-            image: "/api/images/6a1e9d3689109322c2daa756",
+            image: "/api/images/6b349c73cec7e42e17ceb135",
           },
           {
             label: "Vice Chancellor",
