@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { memo, useEffect, useMemo, useState } from "react";
 
 const DEFAULT_CONTENT = {
@@ -9,23 +8,23 @@ const DEFAULT_CONTENT = {
     "An institution committed to intellectual rigor, industry integration, and transformative learning experiences that shape global professionals.",
   images: [
     {
-      src: "/hero/homepage_03.webp",
+      src: "/hero/homepage01.webp",
       // url: "https://admission.miu.edu.in/",
     },
     {
-      src: "/hero/homepage_01.webp",
+      src: "/hero/homepage02.webp",
       // url: "https://admission.miu.edu.in/",
     },
     {
-      src: "/hero/homepage_02.webp",
+      src: "/hero/homepage03.webp",
       // url: "https://admission.miu.edu.in/",
     },
     {
-      src: "/hero/homepage_01.webp",
+      src: "/hero/homepage04.webp",
       // url: "https://admission.miu.edu.in/",
     },
     {
-      src: "/hero/homepage_04.webp",
+      src: "/hero/homepage05.webp",
       // url: "https://research.miu.edu.in/",
     },
   ],
