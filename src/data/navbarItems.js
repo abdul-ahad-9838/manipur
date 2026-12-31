@@ -20,11 +20,11 @@ const navbarItems = [
             href: "/about/leadership/vice-chancellor",
             image: "/api/images/6a1e7e4cdcc1280cb214b4f5",
           },
-          // {
-          //   label: "Registrar",
-          //   // href: "/about/leadership/registrar"
-          //   href: "#",
-          // },
+          {
+            label: "Registrar",
+            href: "/about/leadership/registrar",
+            image: "/api/files/6b35e8ecc90c68e2776d158a",
+          },
           // {
           //   label: "Controller of Examinations",
           //   // href: "/about/leadership/controller-of-examinations",
